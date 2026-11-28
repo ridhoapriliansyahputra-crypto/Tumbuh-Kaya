@@ -30293,6 +30293,7 @@ function kartuPilihAcc(a){ KT_ST.acc = a; KT_ST.desain = a ? kartuDesainDefault(
 function kartuPilihDesain(d){ KT_ST.desain = d; kartuRender(); }
 function kartuRender(){
   var ov = document.getElementById('kt-ov'); if(!ov) return;
+  var _sh = ov.querySelector('.kt-sheet'), _st = _sh ? _sh.scrollTop : 0;
   var cand = KT_ST.edit ? [KT_ST.acc] : kartuKandidat(), h = '';
   h += '<div class="kt-sheet"><div class="kt-hd"><b>'+(KT_ST.edit ? L('Ubah Kartu','Edit Card') : L('Tambah Kartu','Add Card'))+'</b><button type="button" class="kt-x" onclick="kartuTutup()" aria-label="'+L('Tutup','Close')+'">\u2715</button></div>';
   if(!cand.length){
@@ -30309,23 +30310,27 @@ function kartuRender(){
       return '<button type="button" class="kt-tile'+(KT_ST.desain===d[0]?' on':'')+'" onclick="kartuPilihDesain(\''+d[0]+'\')"><div class="wl-card'+c.cls+'" style="'+c.style+'">'+c.html+'</div><span>'+L(d[1],d[2])+'</span></button>';
     }).join('')+'</div>';
     h += '<div class="kt-step"><span>3</span>'+L('4 digit terakhir kartu (opsional)','Last 4 digits of card (optional)')+'</div>'+
-      '<input type="text" class="kt-in" inputmode="numeric" maxlength="4" placeholder="1234" value="'+escapeHtml(KT_ST.last4)+'" oninput="this.value=this.value.replace(/\\D/g,\'\'); KT_ST.last4=this.value;" onchange="kartuRender()">'+
+      '<input type="text" class="kt-in" inputmode="numeric" maxlength="4" placeholder="1234" value="'+escapeHtml(KT_ST.last4)+'" oninput="this.value=this.value.replace(/\\D/g,\'\'); KT_ST.last4=this.value;">'+
       '<div class="kt-note">'+L('Cukup 4 digit terakhir. Jangan isi nomor kartu lengkap, PIN, atau CVV.','Last 4 digits only. Never enter the full card number, PIN, or CVV.')+'</div>';
-    h += '<button type="button" class="btn" onclick="kartuSimpan()">'+(KT_ST.edit ? L('Simpan Perubahan','Save Changes') : L('Tambah Kartu','Add Card'))+'</button>';
+    h += '<button type="button" class="btn kt-go" onclick="kartuSimpan()">'+(KT_ST.edit ? L('Simpan Perubahan','Save Changes') : L('Tambah Kartu','Add Card'))+'</button>';
   }
   h += '</div>'; ov.innerHTML = h;
+  if(_st){ var _n = ov.querySelector('.kt-sheet'); if(_n) _n.scrollTop = _st; }
 }
 function kartuSimpan(){
   var a = KT_ST.acc; if(!a){ toast(L('Pilih rekening dulu','Choose an account first')); return; }
+  var _in = document.querySelector('#kt-ov .kt-in'); if(_in) KT_ST.last4 = _in.value;
   var l4 = String(KT_ST.last4||'').replace(/\D/g,'');
   if(l4 && l4.length!==4){ toast(L('Isi tepat 4 digit terakhir, atau kosongkan','Enter exactly 4 digits, or leave it empty')); return; }
   if(!Array.isArray(DATA.kartu)) DATA.kartu = [];
   var k = (DATA.kartu||[]).filter(function(x){ return x.acc===a; })[0];
   if(k){ k.desain = KT_ST.desain || kartuDesainDefault(a); k.last4 = l4; }
   else DATA.kartu.push({ id:genId('kt'), acc:a, desain:KT_ST.desain || kartuDesainDefault(a), last4:l4 });
-  saveData(); kartuTutup();
+  try{ saveData(); }catch(e){ console.error(e); }
+  kartuTutup();
+  try{ localStorage.setItem('tk_sr_view','kartu'); }catch(e){}
   srFilter = ACCOUNT_CATEGORY[a] || 'bank'; SR_SEL = activeAccountFor(a);
-  try{ renderSaldoRekeningPage(); }catch(e){}
+  try{ renderSaldoRekeningPage(); }catch(e){ console.error(e); }
   toast(L('Kartu '+a+' tersimpan','Card '+a+' saved'));
 }
 function kartuHapus(acc){
@@ -33731,6 +33736,7 @@ html[data-theme="light"] body #view-pengaturan .profile-cover-btns .pc-btn svg{c
 .kt-tile .wl-bl,.kt-tile .wl-num{display:none;} .kt-tile .wl-nm{font-size:11px; padding:3px 8px;}
 .kt-tile .wl-hd .acc-badge{width:22px; height:22px;}
 .kt-note,.kt-empty{font-size:12px; line-height:1.55; color:var(--text-2); margin:6px 0 14px;}
+.kt-sheet .btn.kt-go{position:sticky; bottom:-2px; z-index:2; box-shadow:0 -10px 14px -6px var(--surface);}
 .kt-sheet .btn{width:100%; margin-top:6px;}
 </style>
 <style id="tk-fix-saldo-rek">
@@ -33742,6 +33748,235 @@ html[data-theme="light"] #view-saldo-rekening .sr-s b[style*="danger"]{color:#C7
 html[data-theme="light"] #view-saldo-rekening .kt-emptycard{border-color:#B8B8B8;}
 /* Beri ruang di bawah supaya tombol tidak tertutup menu bawah */
 #view-saldo-rekening main{padding-bottom:130px !important;}
+</style>
+<script id="ki-js">
+/* ============ KALKULATOR PORSI INVESTASI (mode di tab Kalkulator, Laporan) ============
+   Kertas hitung: total dana dibagi per persentase -> tabel alokasi + grafik batang + catatan lot saham.
+   TIDAK mengubah saldo/laporan. Draf di DATA.kalkulatorInvDraft, simulasi tersimpan di DATA.kalkulatorInv. */
+(function(){
+  var KI = null;
+  var PAL = ['#5B8DEF','#D4A23A','#2E9E6E','#E5736B','#9B7FE0','#3FB8C9','#E08AC0','#8A9A5B'];
+  function esc(x){ return escapeHtml(String(x==null ? '' : x)); }
+  function newRow(l,p,h){ return {l:l||'', p:(p==null?'':String(p)), h:(h==null?'':String(h))}; }
+  function blank(){ return {id:null, nama:'', total:'', rows:[newRow(),newRow(),newRow()]}; }
+  function muat(){
+    if(KI) return;
+    var d = DATA.kalkulatorInvDraft;
+    KI = (d && Array.isArray(d.rows)) ? d : blank();
+    DATA.kalkulatorInvDraft = KI;
+  }
+  function setKI(x){ KI = x; DATA.kalkulatorInvDraft = KI; }
+  function pp(s){ var n = parseFloat(String(s==null?'':s).replace('%','').replace(',','.').trim()); return (isFinite(n) && n>0) ? Math.min(n,1000) : 0; }
+  function money(s){ var n = window.kkParse(s); return isNaN(n) ? 0 : n; }
+  function fmtPct(n){ var r = Math.round(n*100)/100; return String(r).replace('.', isEN()?'.':','); }
+  function fmtInput(v){ var n = window.kkParse(v); return isNaN(n) ? v : n.toLocaleString(isEN()?'en-US':'id-ID'); }
+  function liveFmt(t){
+    if(!/^[\d.]*$/.test(t.value)) return;
+    var pos = t.selectionStart, before = t.value.slice(0,pos).replace(/\./g,'').length;
+    var digits = t.value.replace(/\./g,'').replace(/^0+(?=\d)/,'');
+    var f = digits.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+    if(f!==t.value){
+      t.value = f;
+      var np = 0, seen = 0; while(np<f.length && seen<before){ if(f.charAt(np)!=='.') seen++; np++; }
+      try{ t.setSelectionRange(np,np); }catch(e){}
+    }
+  }
+  function hitung(){
+    var total = money(KI.total), items = [], sumP = 0;
+    KI.rows.forEach(function(r,i){
+      var p = pp(r.p); if(!p) return;
+      var nm = (r.l||'').trim() || L('Instrumen '+(i+1), 'Instrument '+(i+1));
+      items.push({i:i, nama:nm, p:p, h:money(r.h), a:0}); sumP += p;
+    });
+    sumP = Math.round(sumP*100)/100;
+    var exact = items.map(function(x){ return total*x.p/100; }), alloc;
+    if(Math.abs(sumP-100) < 0.0001 && items.length){
+      /* total persen = 100: bagi habis tanpa selisih rupiah (sisa pembulatan ke pecahan terbesar) */
+      alloc = exact.map(Math.floor);
+      var rem = Math.round(total) - alloc.reduce(function(a,b){ return a+b; }, 0);
+      exact.map(function(v,k){ return {k:k, f:v-Math.floor(v)}; }).sort(function(a,b){ return b.f-a.f; })
+        .slice(0, Math.max(0,rem)).forEach(function(o){ alloc[o.k]++; });
+    } else alloc = exact.map(Math.round);
+    var sumA = 0;
+    items.forEach(function(x,k){
+      x.a = alloc[k]; sumA += x.a;
+      if(x.h>0){ x.lotCost = x.h*100; x.lots = Math.floor(x.a/x.lotCost); x.used = x.lots*x.lotCost; x.sisa = x.a-x.used; }
+    });
+    return {total:total, items:items, sumP:sumP, sumA:sumA};
+  }
+  function outHtml(){
+    var h = hitung();
+    if(!(h.total>0) || !h.items.length){
+      return '<div class="ki-empty">'+L('Isi total dana dan persentase tiap instrumen untuk melihat simulasi porsi.','Enter the total fund and each instrument\'s percentage to see the portion simulation.')+'</div>';
+    }
+    var o = '<div class="ki-sum">'+L('Untuk total dana ','For a total fund of ')+'<b>'+fmt(h.total)+'</b></div>';
+    o += '<div class="ki-tbl"><div class="ki-th"><span>'+L('Instrumen','Instrument')+'</span><span>'+L('Persentase','Percentage')+'</span><span>'+L('Alokasi','Allocation')+'</span></div>';
+    h.items.forEach(function(x){
+      o += '<div class="ki-tr"><span class="ki-nm"><i style="background:'+PAL[x.i%PAL.length]+';"></i>'+esc(x.nama)+'</span><span>'+fmtPct(x.p)+'%</span><span class="mono">'+fmt(x.a)+'</span></div>';
+    });
+    if(h.sumP<100) o += '<div class="ki-tr ki-un"><span class="ki-nm"><i style="background:#8884;"></i>'+L('Belum dialokasikan','Unallocated')+'</span><span>'+fmtPct(100-h.sumP)+'%</span><span class="mono">'+fmt(h.total-h.sumA)+'</span></div>';
+    o += '<div class="ki-tr ki-tot"><span>Total</span><span>'+fmtPct(h.sumP)+'%</span><span class="mono">'+fmt(h.sumA)+'</span></div></div>';
+    /* visualisasi */
+    var base = Math.max(100, h.sumP), seg = '', leg = '';
+    h.items.forEach(function(x){
+      var c = PAL[x.i%PAL.length];
+      seg += '<i style="width:'+(x.p/base*100)+'%; background:'+c+';"></i>';
+      leg += '<span style="color:'+c+';">'+esc(x.nama)+' '+fmtPct(x.p)+'%</span>';
+    });
+    if(h.sumP<100) seg += '<i style="width:'+((100-h.sumP)/base*100)+'%; background:rgba(127,127,127,.35);"></i>';
+    o += '<div class="ki-viz"><div class="ki-viz-t">'+L('Visualisasi alokasi','Allocation visualization')+'</div><div class="ki-bar">'+seg+'</div><div class="ki-leg">'+leg+'</div></div>';
+    /* catatan */
+    var n = [];
+    if(h.sumP>100) n.push('<p class="ki-warn">'+L('Total persentase '+fmtPct(h.sumP)+'%, kelebihan '+fmtPct(h.sumP-100)+'% ('+fmt(h.sumA-h.total)+') melebihi total dana. Kurangi porsi salah satu instrumen.','Total percentage is '+fmtPct(h.sumP)+'%, '+fmtPct(h.sumP-100)+'% ('+fmt(h.sumA-h.total)+') over the total fund. Reduce one of the portions.')+'</p>');
+    else if(h.sumP<100) n.push('<p>'+L('Total persentase baru '+fmtPct(h.sumP)+'%. Masih ada '+fmtPct(100-h.sumP)+'% ('+fmt(h.total-h.sumA)+') yang belum dialokasikan.','Total percentage is only '+fmtPct(h.sumP)+'%. '+fmtPct(100-h.sumP)+'% ('+fmt(h.total-h.sumA)+') is still unallocated.')+'</p>');
+    h.items.forEach(function(x){
+      if(!(x.h>0)) return;
+      if(x.lots<1) n.push('<p class="ki-warn"><b>'+esc(x.nama)+'</b>: '+L('minimal beli 1 lot (100 lembar) = '+fmt(x.lotCost)+'. Dana '+fmt(x.a)+' belum cukup, kurang '+fmt(x.lotCost-x.a)+'. Sesuaikan porsinya atau kumpulkan kekurangannya dulu.','the minimum purchase is 1 lot (100 shares) = '+fmt(x.lotCost)+'. The '+fmt(x.a)+' allocation is not enough, short by '+fmt(x.lotCost-x.a)+'. Adjust the portion or save up the shortfall first.')+'</p>');
+      else n.push('<p><b>'+esc(x.nama)+'</b>: '+L(x.lots+' lot ('+(x.lots*100).toLocaleString('id-ID')+' lembar) = '+fmt(x.used)+', sisa '+fmt(x.sisa)+'.', x.lots+' lot ('+(x.lots*100).toLocaleString('en-US')+' shares) = '+fmt(x.used)+', remaining '+fmt(x.sisa)+'.')+'</p>');
+    });
+    n.push('<p class="ki-dim">'+L('Hitungan belum termasuk biaya transaksi. Ini hanya simulasi, bukan saran investasi.','Calculations exclude transaction fees. This is a simulation only, not investment advice.')+'</p>');
+    return o + '<div class="ki-notes"><b>'+L('Catatan','Notes')+':</b>'+n.join('')+'</div>';
+  }
+  function rowHtml(r,i){
+    var c = PAL[i%PAL.length];
+    return '<div class="ki-row" data-i="'+i+'">'+
+      '<div class="ki-r1"><i class="ki-dot" style="background:'+c+';"></i><input type="text" class="ki-l" maxlength="40" placeholder="'+L(['Cth: Saham BBRI','Cth: Emas Pegadaian','Cth: Dana darurat'][i]||'Cth: Reksa dana',['e.g. BBRI stock','e.g. Pegadaian gold','e.g. Emergency fund'][i]||'e.g. Mutual fund')+'" value="'+esc(r.l)+'">'+
+        '<button type="button" class="kk-del" data-ki="del" aria-label="'+L('Hapus baris','Remove row')+'">×</button></div>'+
+      '<div class="ki-r2"><div class="ki-f"><label>'+L('Persentase','Percentage')+'</label><div class="ki-amt"><input type="text" class="ki-p" inputmode="decimal" placeholder="0" value="'+esc(r.p)+'"><span>%</span></div></div>'+
+      '<div class="ki-f"><label>'+L('Harga/lembar (opsional)','Price/share (optional)')+'</label><div class="ki-amt"><span>Rp</span><input type="text" class="ki-h" inputmode="decimal" placeholder="0" value="'+esc(r.h)+'"></div></div></div></div>';
+  }
+  function render(){
+    muat();
+    var root = document.getElementById('ki-root'); if(!root) return;
+    var saved = DATA.kalkulatorInv || [];
+    var opts = '<option value="">'+L('Simulasi baru','New simulation')+'</option>'+saved.map(function(x){ return '<option value="'+esc(x.id)+'"'+(KI.id===x.id?' selected':'')+'>'+esc(x.nama)+'</option>'; }).join('');
+    root.innerHTML = '<div class="card kk-card ki-card">'+
+      '<div class="kk-top"><select id="ki-pick">'+opts+'</select><button type="button" class="kk-mini" data-ki="save">'+L('Simpan','Save')+'</button>'+
+        (KI.id ? '<button type="button" class="kk-mini danger" data-ki="hapus">'+L('Hapus','Delete')+'</button>' : '')+'</div>'+
+      '<div class="ki-f ki-ftotal"><label>'+L('Total dana','Total fund')+'</label><div class="ki-amt ki-big"><span>Rp</span><input type="text" id="ki-total" inputmode="decimal" placeholder="0" value="'+esc(KI.total)+'"></div></div>'+
+      '<div id="ki-rows">'+KI.rows.map(rowHtml).join('')+'</div>'+
+      '<div class="kk-add ki-add"><button type="button" data-ki="add">+ '+L('Instrumen','Instrument')+'</button><button type="button" data-ki="rata">'+L('Bagi rata','Split evenly')+'</button></div>'+
+      '<div id="ki-out">'+outHtml()+'</div>'+
+      '<div class="kk-foot"><button type="button" data-ki="reset">'+L('Kosongkan','Clear')+'</button></div>'+
+      '<div class="hint" style="margin-top:8px;">'+L('Ini hanya kertas hitung. Angka di sini tidak mengubah saldo atau laporanmu. Isi Harga/lembar untuk saham, supaya kelihatan jumlah lot yang bisa dibeli (1 lot = 100 lembar). Bisa ketik 2,5jt atau 750rb.','This is just scratch paper. Numbers here never change your balances or reports. Fill in Price/share for stocks to see how many lots you can buy (1 lot = 100 shares). You can type 2,5jt or 750rb.')+'</div></div>';
+  }
+  function updOut(){ var el = document.getElementById('ki-out'); if(el) el.innerHTML = outHtml(); }
+  function switchHtml(mode){
+    return '<button type="button" data-km="kas" class="'+(mode==='kas'?'active':'')+'">'+L('Sisa Uang','Remaining Cash')+'</button>'+
+           '<button type="button" data-km="inv" class="'+(mode==='inv'?'active':'')+'">'+L('Porsi Investasi','Investment Portions')+'</button>';
+  }
+  var baseRender = window.kkRender;
+  window.kkRender = function(){
+    var pane = document.getElementById('lp-pane-kalk');
+    if(!pane || typeof baseRender!=='function') return baseRender && baseRender();
+    var sw = document.getElementById('km-switch'), ki = document.getElementById('ki-root');
+    if(!sw){ sw = document.createElement('div'); sw.id = 'km-switch'; sw.className = 'km-switch'; pane.insertBefore(sw, pane.firstChild); }
+    if(!ki){ ki = document.createElement('div'); ki.id = 'ki-root'; pane.appendChild(ki); }
+    var mode = DATA.kalkulatorMode==='inv' ? 'inv' : 'kas', kk = document.getElementById('kk-root');
+    sw.innerHTML = switchHtml(mode);
+    if(mode==='inv'){ if(kk) kk.style.display = 'none'; ki.style.display = ''; render(); }
+    else { ki.style.display = 'none'; if(kk) kk.style.display = ''; baseRender(); }
+  };
+  function persist(){ try{ saveData(); }catch(e){} }
+  document.addEventListener('click', function(ev){
+    var m = ev.target.closest('#km-switch [data-km]');
+    if(m){ DATA.kalkulatorMode = m.getAttribute('data-km')==='inv' ? 'inv' : 'kas'; persist(); window.kkRender(); return; }
+    var b = ev.target.closest('#ki-root [data-ki]'); if(!b) return;
+    muat();
+    var act = b.getAttribute('data-ki'), rowEl = b.closest('.ki-row'), i = rowEl ? parseInt(rowEl.getAttribute('data-i'),10) : -1;
+    if(act==='del'){ KI.rows.splice(i,1); if(!KI.rows.length) KI.rows.push(newRow()); persist(); render(); }
+    else if(act==='add'){ KI.rows.push(newRow()); persist(); render(); var ls = document.querySelectorAll('#ki-rows .ki-l'); if(ls.length) ls[ls.length-1].focus(); }
+    else if(act==='rata'){
+      var n = KI.rows.length, each = Math.floor(10000/n)/100, used = 0;
+      KI.rows.forEach(function(r,k){ var v = (k===n-1) ? Math.round((100-used)*100)/100 : each; used += v; r.p = fmtPct(v); });
+      persist(); render();
+    }
+    else if(act==='reset'){ setKI(blank()); persist(); render(); }
+    else if(act==='save'){
+      var nama = KI.id ? ((DATA.kalkulatorInv||[]).filter(function(x){ return x.id===KI.id; })[0]||{}).nama : '';
+      nama = window.prompt(L('Nama simulasi:','Simulation name:'), nama || '');
+      if(nama===null) return; nama = nama.trim(); if(!nama){ toast(L('Isi nama dulu','Enter a name first')); return; }
+      if(!Array.isArray(DATA.kalkulatorInv)) DATA.kalkulatorInv = [];
+      var snap = {id:KI.id || genId('ki'), nama:nama, total:KI.total, rows:JSON.parse(JSON.stringify(KI.rows))};
+      var idx = DATA.kalkulatorInv.findIndex(function(x){ return x.id===snap.id; });
+      if(idx>-1) DATA.kalkulatorInv[idx] = snap; else DATA.kalkulatorInv.push(snap);
+      KI.id = snap.id; KI.nama = nama; persist(); toast(L('Simulasi disimpan','Simulation saved')); render();
+    }
+    else if(act==='hapus'){
+      showConfirm(L('Hapus simulasi ini?','Delete this simulation?'), function(){
+        DATA.kalkulatorInv = (DATA.kalkulatorInv||[]).filter(function(x){ return x.id!==KI.id; });
+        setKI(blank()); persist(); render();
+      });
+    }
+  });
+  document.addEventListener('input', function(ev){
+    var t = ev.target; if(!t.closest || !t.closest('#ki-root')) return; muat();
+    if(t.id==='ki-total'){ liveFmt(t); KI.total = t.value; updOut(); return; }
+    var rowEl = t.closest('.ki-row'); if(!rowEl) return;
+    var r = KI.rows[parseInt(rowEl.getAttribute('data-i'),10)]; if(!r) return;
+    if(t.classList.contains('ki-l')) r.l = t.value;
+    else if(t.classList.contains('ki-p')){
+      var v = t.value.replace(/[^\d.,]/g,''); if(v!==t.value) t.value = v; r.p = v;
+    }
+    else if(t.classList.contains('ki-h')){ liveFmt(t); r.h = t.value; }
+    updOut();
+  });
+  document.addEventListener('change', function(ev){
+    var t = ev.target; if(!t.closest || !t.closest('#ki-root')) return; muat();
+    if(t.id==='ki-pick'){
+      var x = (DATA.kalkulatorInv||[]).filter(function(y){ return y.id===t.value; })[0];
+      setKI(x ? {id:x.id, nama:x.nama, total:x.total, rows:JSON.parse(JSON.stringify(x.rows))} : blank());
+      persist(); render(); return;
+    }
+    if(t.id==='ki-total'){ t.value = fmtInput(t.value); KI.total = t.value; }
+    else if(t.classList.contains('ki-h')){ t.value = fmtInput(t.value); var re = t.closest('.ki-row'), r = KI.rows[parseInt(re.getAttribute('data-i'),10)]; if(r) r.h = t.value; }
+    persist(); updOut();
+  });
+})();
+</script>
+<style id="ki-css">
+.km-switch{display:flex; gap:6px; padding:5px; margin:0 0 12px; border-radius:16px; background:var(--input-bg); border:1px solid var(--line);}
+.km-switch button{flex:1; border:none; background:transparent; color:var(--text-2); border-radius:12px; padding:10px 6px; font:700 12.5px inherit; font-family:inherit; cursor:pointer; white-space:nowrap;}
+.km-switch button.active{background:var(--primary); color:var(--on-primary);}
+html[data-layout="desktop"] #lp-pane-kalk > *{grid-column:1 / -1;}
+.ki-f{min-width:0;} .ki-f label{display:block; font-size:11px; font-weight:700; color:var(--text-2); margin:0 0 5px;}
+.ki-ftotal{margin-bottom:14px;}
+.ki-amt{display:flex; align-items:center; gap:4px; min-width:0; padding:2px 10px; border-radius:12px; background:rgba(127,127,127,.14); border:1px solid transparent;}
+.ki-amt:focus-within{border-color:var(--primary);}
+.ki-amt span{font-size:11px; font-weight:800; color:var(--text-2);}
+html #ki-root#ki-root#ki-root input{min-width:0; width:100%; border:none !important; outline:none !important; background:transparent !important; box-shadow:none !important; padding:8px 4px !important; font-size:14px; border-radius:0 !important; color:var(--text);}
+.ki-amt input{text-align:right; font-weight:800; font-variant-numeric:tabular-nums;}
+.ki-big input{font-size:20px !important;}
+.ki-row{margin-bottom:10px; padding:10px 12px; border-radius:18px; background:var(--input-bg); border:1px solid var(--line);}
+.ki-row:focus-within{border-color:var(--primary);}
+.ki-r1{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
+.ki-r1 .ki-l{flex:1; font-weight:700;}
+.ki-dot{flex:none; width:12px; height:12px; border-radius:50%;}
+.ki-r2{display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:8px;}
+.ki-add{margin:6px 0 16px;}
+.ki-add button{border:1px solid var(--line); background:var(--input-bg); color:var(--text);}
+.ki-empty{padding:16px; border-radius:16px; border:1px dashed var(--line); color:var(--text-2); font-size:13px; text-align:center; line-height:1.5;}
+.ki-sum{font-size:14px; margin:2px 0 10px;}
+.ki-tbl{border-radius:16px; border:1px solid var(--line); overflow:hidden; font-size:13px;}
+.ki-th,.ki-tr{display:grid; grid-template-columns:minmax(0,1.5fr) auto minmax(0,1.3fr); gap:8px; padding:11px 12px; align-items:center;}
+.ki-th{font-weight:800; font-size:11.5px; color:var(--text-2); background:var(--input-bg);}
+.ki-tr{border-top:1px solid var(--line);}
+.ki-tr > span:nth-child(2){text-align:right;} .ki-th > span:nth-child(2){text-align:right;}
+.ki-tr > span:nth-child(3), .ki-th > span:nth-child(3){text-align:right;}
+.ki-tr .mono{font-family:inherit !important; font-variant-numeric:tabular-nums; font-weight:700;}
+.ki-nm{display:flex; align-items:center; gap:7px; min-width:0; word-break:break-word;}
+.ki-nm i{flex:none; width:9px; height:9px; border-radius:50%;}
+.ki-un{color:var(--text-2);}
+.ki-tot{font-weight:800; background:var(--input-bg);}
+.ki-viz{margin-top:14px; padding:14px; border-radius:18px; border:1px solid var(--line);}
+.ki-viz-t{font-weight:800; font-size:15px; margin-bottom:12px;}
+.ki-bar{display:flex; gap:2px; height:22px; border-radius:12px; overflow:hidden;}
+.ki-bar i{display:block; height:100%; min-width:2px;}
+.ki-leg{display:flex; flex-wrap:wrap; justify-content:flex-start; gap:6px 16px; margin-top:10px; font-size:12.5px; font-weight:700;}
+.ki-notes{margin-top:14px; font-size:13px; line-height:1.55;}
+.ki-notes p{margin:8px 0 0;}
+.ki-warn{color:var(--danger);}
+.ki-dim{color:var(--text-2); font-size:12px;}
 </style>
 </body>
 </html>
