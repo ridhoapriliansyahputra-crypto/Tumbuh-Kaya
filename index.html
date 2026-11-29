@@ -2647,6 +2647,7 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
       <button class="btn" id="btn-titipan">Simpan Dana Titipan</button>
     </div>
     <div id="tt-warn"></div>
+    <div class="card" id="tt-sebaran-card" style="display:none;"><h3><span class="dot"></span>Sebaran Titipan per Rekening</h3><div id="tt-sebaran"></div></div>
     <div class="card"><h3><span class="dot"></span>Daftar Dana Titipan</h3><div id="tt-list"></div></div>
   </main></div>
 
@@ -3765,6 +3766,14 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
       <div id="goal-biasa-wrap">
         <div class="field"><label>Untuk</label><select id="goal-untuk"></select></div>
         <div class="field"><label>Jenis Pengeluaran</label><select id="goal-jenis-pg"></select></div>
+        <div id="goal-biasa-perb" style="display:none;">
+          <div class="field"><label>Hubungkan ke Aset Inventaris (opsional)</label><select id="goal-biasa-aset"></select>
+            <div class="hint" style="margin-top:4px;">Pilih aset kalau uang ini untuk merawat atau meng-upgrade barang yang ada di Daftar Aset Inventaris. Begitu target lunas, otomatis tercatat di Catatan Perbaikan aset itu.</div></div>
+          <div class="field" id="goal-biasa-tipe-wrap" style="display:none;"><label>Jenis Biaya</label><select id="goal-biasa-tipe">
+            <option value="perawatan">Perawatan (biaya saja, nilai aset tetap)</option>
+            <option value="upgrade">Upgrade (menambah Estimasi Harga Wajar aset)</option>
+          </select></div>
+        </div>
       </div>
       <div class="field"><label>Rekening Tujuan (Kantong Tabungan)</label><select id="goal-rekening-tujuan"></select>
         <div class="hint" style="margin-top:4px;">Uang setoran akan dipindah ke rekening/kantong ini, terpisah dari rekening asal potongannya.</div>
@@ -4370,7 +4379,12 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
     <h3 style="margin:0 0 4px; font-family:var(--font-disp); font-size:16px;">Pindah Rekening Titipan</h3>
     <div class="meta-sub" style="margin-bottom:12px;" id="tt-pindah-info"></div>
     <div class="field"><label>Sekarang disimpan di rekening</label><select id="tt-pindah-ke"></select></div>
-    <div style="font-size:11.5px; color:var(--text-2); margin:0 0 12px; line-height:1.5;">Ini hanya mengubah posisi dana titipan (untuk perhitungan dana bebas dan dana darurat). Saldo rekening tidak berubah, jadi pakai ini kalau transfernya sudah kamu catat terpisah.</div>
+    <div style="font-size:11.5px; color:var(--text-2); margin:0 0 12px; line-height:1.5;">Secara bawaan ini hanya mengubah posisi dana titipan (untuk perhitungan dana bebas dan dana darurat), saldo rekening tidak berubah. Centang di bawah kalau uangnya sudah benar-benar berpindah dan saldonya mau ikut dipindah.</div>
+    <div class="field" style="margin-bottom:8px;"><label>Jumlah dipindah (Rp)</label><input type="text" class="money-input" id="tt-pindah-jumlah" inputmode="numeric"><div class="meta" style="margin-top:4px; font-size:11px;">Isi lebih kecil dari total untuk membagi titipan ke beberapa rekening: bagian itu jadi titipan terpisah di rekening tujuan.</div></div>
+    <label style="display:flex; gap:8px; align-items:flex-start; margin:0 0 8px; font-size:13px; line-height:1.4;"><input type="checkbox" id="tt-pindah-catat" style="margin-top:2px;"> <span>Saldo sudah pindah: catat juga sebagai <b>Transfer</b> (keterangan otomatis)</span></label>
+    <div id="tt-pindah-tf-wrap" style="display:none; margin:0 0 12px;">
+      <div class="field" style="margin-bottom:0;"><label>Tanggal</label><input type="date" id="tt-pindah-tgl"></div>
+    </div>
     <div id="tt-pindah-err" style="font-size:11.5px; color:var(--danger); min-height:16px; margin-bottom:6px;"></div>
     <div class="modal-actions">
       <button class="cancel" id="tt-pindah-cancel">Batal</button>
@@ -4391,6 +4405,13 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
     <div style="font-size:11.5px; color:var(--text-2); line-height:1.5; margin-bottom:8px;">Hanya catatan: saldo rekening tidak berubah. Pakai ini kalau uang titipan terpakai, dipinjam, atau dipindah tanpa tercatat.</div>
     <div class="field"><label>Jumlah</label><input type="text" inputmode="numeric" class="money-input" id="tt-jejak-jml" placeholder="0"></div>
     <div class="field"><label>Dialihkan untuk</label><select id="tt-jejak-tujuan"><option>Terpakai untuk pengeluaran</option><option>Dipinjamkan ke orang</option><option>Dipindah ke rekening lain</option><option>Lainnya</option></select></div>
+    <div id="tt-jejak-pi-wrap" style="display:none;">
+      <label style="display:flex; gap:8px; align-items:flex-start; margin:0 0 8px; font-size:13px; line-height:1.4;"><input type="checkbox" id="tt-jejak-pi-catat" checked style="margin-top:2px;"> <span>Sekalian catat sebagai <b>Piutang</b> (saldo rekening berkurang). Hilangkan centang kalau Piutangnya sudah kamu catat sendiri.</span></label>
+      <div id="tt-jejak-pi-fields">
+        <div class="field" style="margin-bottom:8px;"><label>Nama peminjam</label><input type="text" id="tt-jejak-pi-nama" placeholder="cth: Budi"></div>
+        <div class="field"><label>Jatuh tempo (opsional)</label><input type="date" id="tt-jejak-pi-tempo"></div>
+      </div>
+    </div>
     <div class="field" id="tt-jejak-rek-wrap" style="display:none;"><label>Rekening tujuan</label><select id="tt-jejak-rek"></select></div>
     <div class="field"><label>Tanggal</label><input type="date" id="tt-jejak-tgl"></div>
     <div class="field"><label>Keterangan (opsional)</label><input type="text" id="tt-jejak-ket" placeholder="cth: dipakai bayar listrik"></div>
@@ -4755,6 +4776,13 @@ function isHybridTabunganInvestasi(acc){
    ini -- nomor versi yang ditampilkan di halaman Pengaturan otomatis ikut ke-update,
    nggak perlu ubah HTML manual. */
 var CHANGELOG = [
+  { versi:"1.12.18", catatan:'Target Nabung: kalau "Setelah lunas jadi" = Pengeluaran Biasa dan Jenis Pengeluaran = Maintenance, sekarang langsung muncul pilihan "Hubungkan ke aset inventaris (opsional)" beserta jenis biaya Perawatan atau Upgrade, baik saat membuat maupun mengedit target. Kalau aset dipilih, target otomatis jadi target perawatan/upgrade aset dan tercatat di Catatan Perbaikan aset itu saat lunas.' },
+  { versi:"1.12.17", catatan:'Kartu: gambar kartu resmi memang baru tersedia untuk Livin Mandiri, Krom Bank, blu BCA, Bank Jago, BRImo, dan Wondr BNI. Rekening lain (mis. Seabank, Superbank, e-wallet, atau rekening yang kamu tambah sendiri) sebelumnya hanya dapat desain warna. Sekarang di Tambah Kartu ada pilihan desain baru "Foto sendiri": pilih foto kartumu dari galeri, otomatis dipotong seukuran kartu dan dipakai sebagai gambar kartu di tumpukan kartu.' },
+  { versi:"1.12.16", catatan:'Catat Pengeluaran: di mode Split kategori, tiap kategori sekarang punya dropdown Metode pembayaran sendiri di bawah barisnya, jadi satu belanja bisa dibagi ke beberapa kategori sekaligus dibayar dari rekening yang berbeda. Kategori yang sama boleh ditambah dua kali dengan metode berbeda untuk membagi pembayaran satu kategori ke beberapa rekening. Pilihan Split Metode yang lama otomatis disembunyikan saat Split kategori aktif karena fungsinya sudah tercakup.' },
+  { versi:"1.12.15", catatan:'Rekonsiliasi Saldo: kolom "Saldo asli sekarang" sekarang otomatis diberi titik per tiga digit saat mengetik (contoh 403.000), sama seperti kolom nominal lainnya.' },
+  { versi:"1.12.14", catatan:'Dana Titipan: kartu baru "Sebaran Titipan per Rekening" yang menunjukkan uang titipan ada di rekening mana saja, berapa saldo dan uang bebasmu di tiap rekening, serta titipan yang sudah terbagi ke beberapa rekening. Pindah rekening sekarang bisa sebagian (isi jumlah lebih kecil) sehingga satu titipan bisa dibagi ke beberapa rekening, dengan atau tanpa mencatat Transfer.' },
+  { versi:"1.12.13", catatan:'Jejak Dana Titipan: memilih "Dipinjamkan ke orang" sekarang bisa sekalian mencatat Piutang (nama peminjam dan jatuh tempo). Saldo rekening berkurang sesuai jumlah yang dipinjamkan. Begitu Piutangnya ditandai Lunas (dibayar), jejak pengalihan otomatis ditandai "sudah diganti". Hilangkan centangnya kalau Piutangnya sudah kamu catat sendiri.' },
+  { versi:"1.12.12", catatan:'Pindah Rekening Titipan: ada pilihan baru "Saldo sudah pindah: catat juga sebagai Transfer". Kalau dicentang, saldo ikut dipindah lewat transaksi Transfer dari rekening lama ke rekening baru dengan keterangan otomatis "Otomatis pindah rekening dana titipan". Jumlahnya bisa sebagian (titipan dipecah). Kalau transfernya dihapus, posisi titipan ikut kembali.' },
   { versi:"1.12.11", catatan:'Instrumen baru "Simpanan Koperasi" (terpisah dari Deposito) untuk simpanan pokok dan wajib. Tagihan yang belum lunas tidak lagi dihitung sebagai pengeluaran di laporan: yang dihitung hanya cicilan yang sudah dibayar dan pelunasan (pada tanggalnya), dan di daftar transaksi tagihan belum lunas tampil netral dengan keterangan "belum dibayar". Terjemahan bahasa Inggris diperluas (pesan, halaman awal, analisis AI, riwayat update), dan teks yang kamu ketik sendiri (keterangan, nama, merchant, kode, kategori buatan sendiri) tidak ikut diterjemahkan. Dashboard: label "Kas & dompet", chip saldo tidak lagi terpotong, dan angka jutaan di mode English jadi "M". Gambar kartu rekening dikecilkan supaya aplikasi lebih ringan.' },
   { versi:"1.12.10", catatan:'SIP / Investasi Berulang kini hanya dipotong dari Freshmoney rekening investasi/sekuritas. Kalau Freshmoney Rp0, kurang dari nominal SIP, atau tertahan untuk IPO, pemotongan otomatis pada tanggal itu digagalkan (tidak dicatat), jatuh tempo dilompati, dan alasannya tampil di kartu transaksi berulang.' },
   { versi:"1.12.9", catatan:'Detail Aset (Inventaris) ditata ulang: Harga Beli dan Estimasi Harga Wajar tampil sebagai kartu nilai dengan bar nilai tersisa, lalu informasi dikelompokkan dalam grid dua kolom (Informasi Umum, Perolehan & Lokasi). Tombol Buka di Maps jadi tombol sendiri. Isi data tidak berubah.' },
@@ -6431,6 +6459,7 @@ function applyDataDefaultsCore(){
 }
 var _saveDataTimer = null;
 function saveData(){
+  try{ ttSinkronJejakPiutang(); }catch(e){ console.error(e); }
   try{ ttSinkronBagiHasil(); }catch(e){ console.error(e); }
   if(!CURRENT_USER) return;
   if(IS_GUEST){ clearTimeout(_guestTimer); _guestTimer = setTimeout(guestSaveNow, 400); return; }
@@ -8336,8 +8365,10 @@ function recalcValas(prefix){
 /* ============ SPLIT PENGELUARAN (bagi 1 transaksi ke beberapa kategori) ============ */
 var pgSplitMode = false;
 var pgSplitCounter = 0;
-function pgAddSplitRow(jenis, jumlah, ket){
+function pgAddSplitRow(jenis, jumlah, ket, metode){
   var container = document.getElementById('pg-split-rows');
+  var metodeDef = metode || (document.getElementById('pg-metode')||{}).value || '';
+  var metodeOpts = ACCOUNTS.map(function(a){ return '<option value="'+escapeHtml(a)+'"'+(a===metodeDef?' selected':'')+'>'+escapeHtml(accountOptionLabel(a))+'</option>'; }).join('');
   var idx = pgSplitCounter++;
   var opts = DATA.jenisPengeluaran.map(function(j){ return '<option value="'+j+'"'+(j===jenis?' selected':'')+'>'+j+'</option>'; }).join('');
   var row = document.createElement('div');
@@ -8347,7 +8378,8 @@ function pgAddSplitRow(jenis, jumlah, ket){
   row.innerHTML = '<div style="display:flex; gap:8px; align-items:center;"><select class="split-jenis" style="flex:1.4;">'+opts+'</select>'+
     '<input type="text" class="money-input split-jumlah" placeholder="0" inputmode="numeric" value="'+(jumlah?formatMoneyValue(jumlah):'')+'" style="flex:1;">'+
     '<span class="icon-btn del pg-split-remove" title="Hapus baris">'+ICONS_INLINE_DEL+'</span></div>'+
-    '<input type="text" class="split-ket" maxlength="100" placeholder="'+L('Keterangan kategori ini (opsional)','Note for this category (optional)')+'" value="'+escapeHtml(ket||'')+'" style="margin-top:8px; width:100%;">';
+    '<input type="text" class="split-ket" maxlength="100" placeholder="'+L('Keterangan kategori ini (opsional)','Note for this category (optional)')+'" value="'+escapeHtml(ket||'')+'" style="margin-top:8px; width:100%;">'+
+    '<div style="margin-top:8px;"><label style="display:block; font-size:12px; color:var(--text-2); margin-bottom:4px;">'+L('Metode pembayaran kategori ini','Payment method for this category')+'</label><select class="split-metode" style="width:100%;">'+metodeOpts+'</select></div>';
   container.appendChild(row);
   pgUpdateSplitTotal();
 }
@@ -8372,6 +8404,9 @@ function pgResetSplitRows(){
 function pgSetSplitMode(on){
   if(on && typeof pgPaySplitMode!=='undefined' && pgPaySplitMode){ pgSetPaySplitMode(false); }
   pgSplitMode = on;
+  /* Mode split kategori: metode bayar dipilih per kategori (di bawah tiap baris), jadi pilihan metode umum disembunyikan */
+  var pmw = document.getElementById('pg-metode-wrap'); if(pmw) pmw.style.display = on ? 'none' : '';
+  var psf = document.getElementById('pg-paysplit-field'); if(psf) psf.style.display = on ? 'none' : '';
   document.getElementById('pg-jenis-wrap').style.display = on ? 'none' : '';
   document.getElementById('pg-jumlah-wrap').style.display = on ? 'none' : '';
   document.getElementById('pg-split-wrap').style.display = on ? '' : 'none';
@@ -8423,7 +8458,7 @@ function pgPayReset(){
 function pgSetPaySplitMode(on){
   if(on && pgSplitMode){ pgSetSplitMode(false); }
   pgPaySplitMode = on;
-  document.getElementById('pg-metode-wrap').style.display = on ? 'none' : '';
+  document.getElementById('pg-metode-wrap').style.display = (on || pgSplitMode) ? 'none' : '';
   document.getElementById('pg-jumlah-wrap').style.display = on ? 'none' : (pgSplitMode ? 'none' : '');
   document.getElementById('pg-paysplit-wrap').style.display = on ? '' : 'none';
   document.getElementById('pg-paysplit-on').classList.toggle('active', on);
@@ -8813,8 +8848,8 @@ function exportAnalisisPengeluaranCSV(){
 }
 
 function initForms(){
-  ['tf-tanggal','pm-tanggal','pg-tanggal','pi-tanggal','ht-tanggal','bl-tanggal','ib-tanggal','ij-tanggal','tg-tanggal','sb-tanggal','pi-tgl-lunas'].forEach(function(id){
-    document.getElementById(id).value = todayISO();
+  ['tf-tanggal','pm-tanggal','pg-tanggal','pi-tanggal','ht-tanggal','bl-tanggal','ib-tanggal','ij-tanggal','tg-tanggal','sb-tanggal','pi-tgl-lunas','tt-tanggal'].forEach(function(id){
+    var _e = document.getElementById(id); if(_e) _e.value = todayISO();
   });
   fillSelectAccounts('sb-metode', ACCOUNTS);
   sbRenderRows();
@@ -9063,6 +9098,10 @@ function bukaJejakTitipan(id, acc){
   document.getElementById('tt-jejak-tgl').value = todayISO();
   document.getElementById('tt-jejak-tujuan').value = 'Terpakai untuk pengeluaran';
   document.getElementById('tt-jejak-rek-wrap').style.display = 'none';
+  document.getElementById('tt-jejak-pi-wrap').style.display = 'none';
+  document.getElementById('tt-jejak-pi-catat').checked = true;
+  document.getElementById('tt-jejak-pi-fields').style.display = '';
+  document.getElementById('tt-jejak-pi-nama').value = ''; document.getElementById('tt-jejak-pi-tempo').value = '';
   document.getElementById('tt-jejak-err').textContent = '';
   renderJejakTitipan();
   document.getElementById('tt-jejak-modal-overlay').classList.add('show');
@@ -9079,7 +9118,7 @@ function renderJejakTitipan(){
   var rows = [{k:'awal', txt:'Dicatat di '+accountOptionLabel(firstP ? firstP.dari : t.metode), sub:'Awal titipan', tgl:t.tanggal}];
   j.forEach(function(e){
     if(e.jenis==='pindah') rows.push({k:'pindah', tgl:e.tgl, txt:'Dipindah ke '+accountOptionLabel(e.ke), sub:'dari '+accountOptionLabel(e.dari)+' • '+maskOrFmt(e.jumlah)+' • '+(e.via==='Transfer' ? 'lewat Transfer' : 'dikoreksi manual')});
-    else if(e.jenis==='pecah') rows.push({k:'pecah', tgl:e.tgl, txt:'Sebagian dipindah ke '+accountOptionLabel(e.ke), sub:maskOrFmt(e.jumlah)+' jadi titipan terpisah • lewat Transfer'});
+    else if(e.jenis==='pecah') rows.push({k:'pecah', tgl:e.tgl, txt:'Sebagian dipindah ke '+accountOptionLabel(e.ke), sub:maskOrFmt(e.jumlah)+' jadi titipan terpisah • '+(e.via==='Manual' ? 'dikoreksi manual' : 'lewat Transfer')});
     else if(e.jenis==='alih') rows.push({k:'alih', id:e.id, tgl:e.tgl, diganti:e.diganti, txt:'Dialihkan '+maskOrFmt(e.jumlah)+': '+(e.tujuan||'-')+(e.ke ? ' ('+accountOptionLabel(e.ke)+')' : ''), sub:(e.ket ? e.ket+' • ' : '')+(e.diganti ? 'sudah diganti '+fmtTglIndo(e.diganti) : 'belum diganti')});
   });
   var belum = 0; j.forEach(function(e){ if(e.jenis==='alih' && !e.diganti) belum += (e.jumlah||0); });
@@ -9102,11 +9141,40 @@ function simpanJejakAlih(){
   if(!jml || jml<=0){ err.textContent = 'Isi jumlah yang dialihkan'; return; }
   var tujuan = document.getElementById('tt-jejak-tujuan').value;
   var ke = (tujuan==='Dipindah ke rekening lain') ? document.getElementById('tt-jejak-rek').value : '';
-  ttCatatJejak(t, {jenis:'alih', dari:t.metode, ke:ke, jumlah:jml, tujuan:tujuan, ket:document.getElementById('tt-jejak-ket').value.trim(), tgl:document.getElementById('tt-jejak-tgl').value || todayISO(), diganti:''});
+  var tglJ = document.getElementById('tt-jejak-tgl').value || todayISO();
+  var ketJ = document.getElementById('tt-jejak-ket').value.trim();
+  var buatPi = (tujuan==='Dipinjamkan ke orang') && document.getElementById('tt-jejak-pi-catat').checked;
+  var namaPi = (document.getElementById('tt-jejak-pi-nama').value||'').trim();
+  if(buatPi && !namaPi){ err.textContent = 'Isi nama peminjam'; return; }
+  var ent = {jenis:'alih', dari:t.metode, ke:ke, jumlah:jml, tujuan:tujuan, ket:ketJ, tgl:tglJ, diganti:''};
+  if(buatPi){
+    /* Piutang otomatis: uang keluar dari rekening titipan, jejak tertaut lewat piutangPid supaya otomatis "sudah diganti" saat piutang dibayar lunas */
+    var pid = genId('pi');
+    DATA.piutang.push({tanggal:tglJ, metode:t.metode, jumlah:jml, nama:namaPi, status:'Berjalan', jatuhTempo:document.getElementById('tt-jejak-pi-tempo').value||'',
+      cicilanBulanan:0, tglCicilan:0, ket:'Dari dana titipan'+(t.nama ? ' '+t.nama : '')+(ketJ ? ' • '+ketJ : ''), pid:pid});
+    ent.piutangPid = pid;
+    ent.ket = (ketJ ? ketJ+' • ' : '')+'Piutang: '+namaPi;
+  }
+  ttCatatJejak(t, ent);
   saveData();
-  document.getElementById('tt-jejak-jml').value = ''; document.getElementById('tt-jejak-ket').value = ''; err.textContent = '';
+  document.getElementById('tt-jejak-jml').value = ''; document.getElementById('tt-jejak-ket').value = ''; document.getElementById('tt-jejak-pi-nama').value = ''; document.getElementById('tt-jejak-pi-tempo').value = ''; err.textContent = '';
+  try{ renderPiutangList(); renderReminders(); }catch(e){}
   renderJejakTitipan(); try{ renderTitipanList(); }catch(e){} try{ ttRenderWarn(); }catch(e){}
-  toast('Pengalihan dicatat');
+  toast(buatPi ? ('Pengalihan dicatat + Piutang '+fmt(jml)+' ke '+namaPi) : 'Pengalihan dicatat');
+}
+/* Jejak 'alih' yang tertaut Piutang: otomatis "sudah diganti" saat piutang lunas dibayar; balik ke belum diganti kalau lunasnya dibatalkan. */
+function ttSinkronJejakPiutang(){
+  var map = {}; (DATA.piutang||[]).forEach(function(p){ if(p && p.pid) map[p.pid] = p; });
+  (DATA.titipan||[]).forEach(function(t){
+    if(!t || !t.jejak) return;
+    t.jejak.forEach(function(x){
+      if(x.jenis!=='alih' || !x.piutangPid) return;
+      var p = map[x.piutangPid]; if(!p) return;
+      var lunasBayar = (p.status==='Lunas' && piutangCaraLunas(p)==='dibayar');
+      if(lunasBayar && !x.diganti){ x.diganti = p.tanggalLunas || p.tglLunasAt || todayISO(); x.dgAuto = true; }
+      else if(!lunasBayar && x.diganti && x.dgAuto){ x.diganti = ''; delete x.dgAuto; }
+    });
+  });
 }
 document.addEventListener('click', function(e){
   var tg = e.target.closest ? e.target : null; if(!tg) return;
@@ -9126,7 +9194,8 @@ document.addEventListener('click', function(e){
 document.addEventListener('change', function(e){
   var el = e.target; if(!el || !el.id) return;
   if(el.id==='tt-jejak-pilih'){ TT_JEJAK_ID = el.value; renderJejakTitipan(); }
-  if(el.id==='tt-jejak-tujuan'){ document.getElementById('tt-jejak-rek-wrap').style.display = (el.value==='Dipindah ke rekening lain') ? '' : 'none'; }
+  if(el.id==='tt-jejak-tujuan'){ document.getElementById('tt-jejak-rek-wrap').style.display = (el.value==='Dipindah ke rekening lain') ? '' : 'none'; document.getElementById('tt-jejak-pi-wrap').style.display = (el.value==='Dipinjamkan ke orang') ? '' : 'none'; }
+  if(el.id==='tt-jejak-pi-catat'){ document.getElementById('tt-jejak-pi-fields').style.display = el.checked ? '' : 'none'; }
 });
 function tfTitipanNotice(){
   var dari = (document.getElementById('tf-dari')||{}).value, n = dari ? titipanDiRekening(dari) : [];
@@ -9170,6 +9239,10 @@ function bukaPindahTitipan(i){
   fillSelectAccounts('tt-pindah-ke', ACCOUNTS);
   document.getElementById('tt-pindah-ke').value = t.metode;
   document.getElementById('tt-pindah-err').textContent = '';
+  document.getElementById('tt-pindah-catat').checked = false;
+  document.getElementById('tt-pindah-tf-wrap').style.display = 'none';
+  document.getElementById('tt-pindah-jumlah').value = formatMoneyValue(ttCashPiece(t));
+  document.getElementById('tt-pindah-tgl').value = todayISO();
   document.getElementById('tt-pindah-modal-overlay').classList.add('show');
 }
 function tutupPindahTitipan(){
@@ -9182,10 +9255,54 @@ function simpanPindahTitipan(){
   var ke = document.getElementById('tt-pindah-ke').value;
   if(!ke){ document.getElementById('tt-pindah-err').textContent = 'Pilih rekening dulu'; return; }
   if(ke===t.metode){ document.getElementById('tt-pindah-err').textContent = 'Titipan sudah di rekening ini'; return; }
-  pindahLokasiTitipan(t, ke);
+  var catatTf = document.getElementById('tt-pindah-catat').checked;
+  if(!catatTf){
+    var cashS = ttCashPiece(t);
+    var jmlS = parseMoneyValue(document.getElementById('tt-pindah-jumlah').value) || cashS;
+    if(jmlS > cashS + 0.5){ document.getElementById('tt-pindah-err').textContent = 'Jumlah melebihi dana titipan ('+fmt(cashS)+')'; return; }
+    if(jmlS < cashS - 0.5){
+      /* Bagi titipan: sebagian pindah posisi (tanpa transfer, saldo tidak berubah) */
+      var dariS = t.metode;
+      var klonS = JSON.parse(JSON.stringify(t)); klonS.id = genId('tt'); klonS.jumlah = jmlS; klonS.splitDari = t.id; delete klonS.pid; delete klonS.tanggalKembali;
+      t.jumlah = t.jumlah - jmlS;
+      DATA.titipan.splice(DATA.titipan.indexOf(t)+1, 0, klonS);
+      pindahLokasiTitipan(klonS, ke);
+      ttCatatJejak(t, {jenis:'pecah', dari:dariS, ke:ke, jumlah:jmlS, via:'Manual'});
+      saveData(); tutupPindahTitipan();
+      renderTitipanList(); try{ renderDashboard && renderDashboard(); }catch(e){}
+      toast(fmt(jmlS)+' dari titipan "'+(t.nama||'-')+'" sekarang di '+accountOptionLabel(ke));
+      return;
+    }
+    pindahLokasiTitipan(t, ke);
+    saveData(); tutupPindahTitipan();
+    renderTitipanList(); try{ renderDashboard && renderDashboard(); }catch(e){}
+    toast('Titipan "'+(t.nama||'-')+'" sekarang di '+accountOptionLabel(ke));
+    return;
+  }
+  /* Saldo ikut pindah: catat sebagai Transfer otomatis, posisi titipan ikut lewat titipanPindah (hapus transfer = posisi balik) */
+  var dari = t.metode;
+  var cashT = ttCashPiece(t);
+  var jml = parseMoneyValue(document.getElementById('tt-pindah-jumlah').value);
+  var tgl = document.getElementById('tt-pindah-tgl').value || todayISO();
+  if(!jml || jml<=0){ document.getElementById('tt-pindah-err').textContent = 'Isi jumlah yang dipindah'; return; }
+  if(jml > cashT + 0.5){ document.getElementById('tt-pindah-err').textContent = 'Jumlah melebihi dana titipan ('+fmt(cashT)+')'; return; }
+  var rec = {id:genId('tf'), tanggal:tgl, dari:dari, ke:ke, jumlah:jml, biaya:0, ket:'Otomatis pindah rekening dana titipan'};
+  if(jml < cashT - 0.5){
+    var klon = JSON.parse(JSON.stringify(t)); klon.id = genId('tt'); klon.jumlah = jml; klon.splitDari = t.id; delete klon.pid; delete klon.tanggalKembali;
+    t.jumlah = t.jumlah - jml;
+    DATA.titipan.splice(DATA.titipan.indexOf(t)+1, 0, klon);
+    pindahLokasiTitipan(klon, ke, {via:'Transfer', tfId:rec.id, tgl:tgl});
+    ttCatatJejak(t, {jenis:'pecah', ke:ke, jumlah:jml, via:'Transfer', tfId:rec.id, tgl:tgl});
+    rec.titipanPindah = {id:klon.id, dari:dari, split:true};
+  } else {
+    rec.titipanPindah = {id:t.id, dari:dari};
+    pindahLokasiTitipan(t, ke, {via:'Transfer', tfId:rec.id, tgl:tgl});
+  }
+  DATA.transfer.push(rec);
   saveData(); tutupPindahTitipan();
+  try{ renderTransferList(); renderPengeluaranList(); }catch(e){}
   renderTitipanList(); try{ renderDashboard && renderDashboard(); }catch(e){}
-  toast('Titipan "'+(t.nama||'-')+'" sekarang di '+accountOptionLabel(ke));
+  toast('Transfer '+fmt(jml)+' '+accountOptionLabel(dari)+' → '+accountOptionLabel(ke)+' tercatat');
 }
 document.addEventListener('click', function(e){
   var b = e.target.closest ? e.target.closest('[data-tt-pindah]') : null;
@@ -9640,21 +9757,26 @@ function submitPengeluaran(){
       var jenis = row.querySelector('.split-jenis').value;
       var jml = parseMoneyValue(row.querySelector('.split-jumlah').value);
       var kRow = (row.querySelector('.split-ket')||{value:''}).value.trim();
-      if(jml>0) items.push({jenis:jenis, jumlah:jml, ket:kRow});
+      var mRow = (row.querySelector('.split-metode')||{value:metode}).value || metode;
+      if(jml>0) items.push({jenis:jenis, jumlah:jml, ket:kRow, metode:mRow});
     });
     if(items.length===0){ toast('Isi jumlah di minimal 1 kategori split'); return; }
-    var totalSplitJumlah = items.reduce(function(s,it){
-      return s + (ADMIN_FEE_JENIS.indexOf(it.jenis)!==-1 ? 0 : (it.jumlah||0));
-    }, 0);
-    var oldPgSplitJumlahSameAcc = 0;
-    if(editState.type==='pengeluaran' && DATA.pengeluaran[editState.index] && DATA.pengeluaran[editState.index].metode===metode){
-      oldPgSplitJumlahSameAcc = DATA.pengeluaran[editState.index].jumlah||0;
+    /* Cek batas saldo per rekening (jumlah semua kategori yang dibayar dari rekening yang sama digabung) */
+    var perAkunSplit = {}, urutAkunSplit = [];
+    items.forEach(function(it){
+      if(ADMIN_FEE_JENIS.indexOf(it.jenis)!==-1) return;
+      if(perAkunSplit[it.metode]===undefined){ perAkunSplit[it.metode] = 0; urutAkunSplit.push(it.metode); }
+      perAkunSplit[it.metode] += (it.jumlah||0);
+    });
+    var oldPgSplit = (editState.type==='pengeluaran') ? DATA.pengeluaran[editState.index] : null;
+    for(var qi=0; qi<urutAkunSplit.length; qi++){
+      var oldSameS = (oldPgSplit && oldPgSplit.metode===urutAkunSplit[qi]) ? (oldPgSplit.jumlah||0) : 0;
+      if(!cekBatasMengendapKeluar(urutAkunSplit[qi], perAkunSplit[urutAkunSplit[qi]], oldSameS)) return;
     }
-    if(!cekBatasMengendapKeluar(metode, totalSplitJumlah, oldPgSplitJumlahSameAcc)) return;
     if(editState.type==='pengeluaran'){ DATA.pengeluaran.splice(editState.index, 1); }
     var splitId = 'sp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     items.forEach(function(it){
-      var splitRec = {tanggal:tanggal, metode:metode, untuk:untuk, jenis:it.jenis, jumlah:it.jumlah, ket:(it.ket || ket), splitId:splitId};
+      var splitRec = {tanggal:tanggal, metode:it.metode, untuk:untuk, jenis:it.jenis, jumlah:it.jumlah, ket:(it.ket || ket), splitId:splitId};
       var splitOrang = pgBarengForItem(bareng.orang, it.jumlah, bareng.total);
       if(splitOrang.length) splitRec.untukOrang = splitOrang;
       if(merchantPg && !isBiayaAdminJenis(it.jenis)) splitRec.merchant = merchantPg;
@@ -9800,7 +9922,7 @@ function submitTitipan(){
   var metodeBayarSel = document.getElementById('tt-metode-bayar');
   var catatPgDipilih = (status==='Dikembalikan') && document.getElementById('tt-catat-pg').checked;
   var jenisCatatDipilih = document.getElementById('tt-catat-jenis').value;
-  var record = {tanggal:document.getElementById('tt-tanggal').value,
+  var record = {tanggal:document.getElementById('tt-tanggal').value || todayISO(),
     metode:document.getElementById('tt-metode').value, jumlah:jumlah,
     nama:document.getElementById('tt-nama').value, untuk:document.getElementById('tt-untuk').value, status:status,
     metodeBayar: (status==='Dikembalikan') ? metodeBayarSel.value : '',
@@ -13457,7 +13579,7 @@ function renderRekonsiliasi(){
     if(open){
       html += '<div class="rekon-panel" style="margin-top:10px; background:var(--primary-dim); border-radius:12px; padding:12px;">'+
         '<div class="field" style="margin-bottom:10px;"><label>Saldo asli sekarang (lihat di aplikasi bank / e-wallet)</label>'+
-        '<input type="text" inputmode="numeric" id="rekon-input" placeholder="cth: 21955" autocomplete="off"></div>'+
+        '<input type="text" inputmode="numeric" class="money-input money-neg" id="rekon-input" placeholder="cth: 21.955" autocomplete="off"></div>'+
         '<div id="rekon-diff" style="font-size:13px; margin-bottom:10px; color:var(--text-2);">Isi saldo asli untuk melihat selisih.</div>'+
         '<div class="field" style="margin-bottom:10px;" id="rekon-ket-wrap"><label>Catatan koreksi (opsional)</label>'+
         '<input type="text" id="rekon-ket" maxlength="100" placeholder="cth: biaya admin belum dicatat"></div>'+
@@ -14943,7 +15065,51 @@ function renderHutangList(){
   lfCount('ht', shown, DATA.hutang.length, 'hutang', sum);
   el.innerHTML = shown ? html : '<div class="empty">Tidak ada hutang yang cocok.</div>';
 }
+/* Sebaran titipan: uang titipan aktif ada di rekening mana saja, berapa yang bebas (milikmu) di tiap rekening, dan titipan mana yang sudah terpecah ke beberapa rekening. */
+function renderTitipanSebaran(){
+  var card = document.getElementById('tt-sebaran-card'), el = document.getElementById('tt-sebaran');
+  if(!card || !el) return;
+  var aktif = (DATA.titipan||[]).filter(function(t){ return t && t.status==='Aktif'; });
+  if(!aktif.length){ card.style.display='none'; el.innerHTML=''; return; }
+  var accs = {}, order = [];
+  aktif.forEach(function(t){
+    var c = ttCashPiece(t); if(c<=0.5) return;
+    if(!accs[t.metode]){ accs[t.metode] = []; order.push(t.metode); }
+    accs[t.metode].push({t:t, c:c});
+  });
+  var h = '';
+  order.forEach(function(acc){
+    var tot = titipanAkun(acc), saldo = saldoAkun(acc), bebas = saldo - tot;
+    h += '<div style="padding:9px 0; border-bottom:1px solid var(--line);">'+
+      '<div data-tt-jejak-acc="'+escapeHtml(acc)+'" style="display:flex; justify-content:space-between; gap:8px; cursor:pointer; font-size:13px;">'+
+      '<b>'+escapeHtml(accountOptionLabel(acc))+'</b><span class="mono">'+maskOrFmt(tot)+' titipan</span></div>'+
+      '<div style="font-size:11.5px; color:var(--text-2); margin-top:2px;">Saldo '+maskOrFmt(saldo)+' • uang bebas '+(bebas<-0.5 ? '<span style="color:var(--danger);">'+maskOrFmt(bebas)+' (kurang, titipan terpakai)</span>' : maskOrFmt(bebas))+'</div>'+
+      accs[acc].map(function(x){ return '<div style="font-size:12px; margin-top:3px; display:flex; justify-content:space-between; gap:8px;"><span>'+escapeHtml(x.t.nama||'Titipan')+'</span><span class="mono">'+maskOrFmt(x.c)+'</span></div>'; }).join('')+
+      '</div>';
+  });
+  /* titipan yang terpecah: kelompokkan lewat rantai splitDari ke titipan induknya */
+  var byId = {}; (DATA.titipan||[]).forEach(function(t){ if(t && t.id) byId[t.id] = t; });
+  function akar(t){ var g = 0; while(t && t.splitDari && byId[t.splitDari] && g++<50) t = byId[t.splitDari]; return t; }
+  var grup = {}, gOrder = [];
+  aktif.forEach(function(t){
+    var r = akar(t); if(!r || !r.id) return;
+    if(!grup[r.id]){ grup[r.id] = {nama:r.nama||'Titipan', parts:[]}; gOrder.push(r.id); }
+    var c = ttCashPiece(t); if(c>0.5) grup[r.id].parts.push({acc:t.metode, c:c});
+  });
+  var tersebar = '';
+  gOrder.forEach(function(id){
+    var g = grup[id], per = {}, n = 0, tot = 0;
+    g.parts.forEach(function(x){ if(!per[x.acc]){ per[x.acc] = 0; n++; } per[x.acc] += x.c; tot += x.c; });
+    if(n<2) return;
+    tersebar += '<div style="padding:7px 0; font-size:12.5px; line-height:1.5;"><b>'+escapeHtml(g.nama)+'</b> • '+maskOrFmt(tot)+'<div style="color:var(--text-2); font-size:11.5px;">'+Object.keys(per).map(function(a){ return escapeHtml(accountOptionLabel(a))+' '+maskOrFmt(per[a]); }).join(' + ')+'</div></div>';
+  });
+  if(tersebar) h += '<div style="padding:10px 0 2px; font-size:12px; font-weight:700; color:var(--text-2);">Titipan yang tersebar di beberapa rekening</div>'+tersebar;
+  if(!h){ card.style.display='none'; el.innerHTML=''; return; }
+  h += '<div style="font-size:11.5px; color:var(--text-2); margin-top:8px; line-height:1.5;">Untuk membagi satu titipan ke beberapa rekening, pakai Pindah rekening di kartu titipan lalu isi jumlah sebagian (bagian itu jadi titipan terpisah di rekening tujuan). Ketuk nama rekening untuk melihat jejaknya atau mencatat uang titipan yang terpakai.</div>';
+  el.innerHTML = h; card.style.display = '';
+}
 function renderTitipanList(){
+  try{ renderTitipanSebaran(); }catch(e){ console.error(e); }
   var el = document.getElementById('tt-list');
   var f = lfSetup('tt', el, { ph:'cari nama, tujuan, atau keterangan...', aLabel:'Status', aOpts: lfUnique(DATA.titipan.map(function(t){ return t.status; })), bLabel:'Bulan', bOpts: lfMonthOpts(DATA.titipan.map(function(x){ return x.tanggal; })), hasData: DATA.titipan.length>0 }, renderTitipanList);
   try{ ttRenderWarn(); }catch(e){}
@@ -15904,6 +16070,13 @@ function goalFormFill(){
   keep('goal-platform', '<option value="">(belum ditentukan)</option>'+platformInvestasiList().map(function(x){ return '<option value="'+escapeHtml(x)+'">'+escapeHtml(x)+'</option>'; }).join(''));
   if(g('goal-invest-wrap')) g('goal-invest-wrap').style.display = jenis==='invest' ? '' : 'none';
   if(g('goal-perb-wrap')){ if(jenis==='perb') keep('goal-perb-aset', goalPerbAsetOptions('')); g('goal-perb-wrap').style.display = jenis==='perb' ? '' : 'none'; }
+  /* Pengeluaran Biasa kategori Maintenance: boleh dihubungkan ke aset inventaris (otomatis jadi perawatan/upgrade aset saat lunas) */
+  if(g('goal-biasa-perb')){
+    var tampilB = (jenis==='biasa' && g('goal-jenis-pg') && g('goal-jenis-pg').value==='Maintenance');
+    if(tampilB) keep('goal-biasa-aset', goalPerbAsetOptions(''));
+    g('goal-biasa-perb').style.display = tampilB ? '' : 'none';
+    if(g('goal-biasa-tipe-wrap')) g('goal-biasa-tipe-wrap').style.display = (tampilB && g('goal-biasa-aset').value) ? '' : 'none';
+  }
   var isAset = (jenis==='inv' || jenis==='bio' || jenis==='stok');
   if(isAset){
     keep('goal-pick', goalPickOptions(jenis, ''));
@@ -15967,6 +16140,14 @@ function tambahGoal(){
   } else {
     g.untuk = document.getElementById('goal-untuk').value;
     g.jenisPg = document.getElementById('goal-jenis-pg').value;
+    var baAset = document.getElementById('goal-biasa-aset');
+    if(g.jenisPg==='Maintenance' && baAset && baAset.value){
+      /* Dihubungkan ke aset inventaris: jadi target perawatan/upgrade aset */
+      var baIt = (DATA.inventaris||[]).filter(function(x){ return x.id===baAset.value; })[0];
+      g.jenis = 'perb'; jenis = 'perb';
+      g.perbAsetId = baAset.value; g.perbAsetNama = baIt ? baIt.nama : '';
+      g.perbTipe = document.getElementById('goal-biasa-tipe').value === 'upgrade' ? 'upgrade' : 'perawatan';
+    }
   }
   DATA.goals.push(g);
   saveData();
@@ -16315,6 +16496,10 @@ function goalEditHtml(g, i){
         fld('Kode/Nama produk (opsional)','<input type="text" id="ge-kode" value="'+escapeHtml(d.kode||'')+'">');
     } else {
       h += fld('Untuk','<select id="ge-untuk">'+opt(DATA.untukSiapa||[], d.untuk)+'</select>')+fld('Jenis pengeluaran','<select id="ge-jenispg">'+opt(DATA.jenisPengeluaran||[], d.jenisPg)+'</select>');
+      if(d.jenisPg==='Maintenance'){
+        h += fld('Hubungkan ke aset inventaris (opsional)','<select id="ge-perb-aset">'+goalPerbAsetOptions(d.perbAsetId)+'</select>');
+        if(d.perbAsetId) h += fld('Jenis biaya','<select id="ge-perb-tipe"><option value="perawatan"'+(d.perbTipe!=='upgrade'?' selected':'')+'>Perawatan (biaya saja, nilai aset tetap)</option><option value="upgrade"'+(d.perbTipe==='upgrade'?' selected':'')+'>Upgrade (menambah Estimasi Harga Wajar aset)</option></select>');
+      }
     }
   }
   h += fld('Rekening tujuan (kantong tabungan)','<select id="ge-rek-tujuan"'+(rekLock?' disabled':'')+'>'+accountsAktif().map(function(a){ return '<option value="'+escapeHtml(a)+'"'+(a===d.rekTujuan?' selected':'')+'>'+escapeHtml(accountOptionLabel(a))+'</option>'; }).join('')+'</select>'+
@@ -16339,6 +16524,7 @@ function goalEditSimpan(idx){
   var rekAsal = asalKunci ? (g.rekeningAsal||'') : (d.rekAsal||'');
   if(!rekTujuan){ toast('Pilih rekening tujuan dulu'); return; }
   var jenis = d.jenis, upd = {};
+  if(!dibeli && jenis==='biasa' && d.jenisPg==='Maintenance' && d.perbAsetId){ jenis = 'perb'; }
   if(!dibeli){
     if(jenis==='inv' || jenis==='bio' || jenis==='stok'){
       upd.asetSumber = d.sumber;
@@ -17394,9 +17580,9 @@ function invPerbRender(item, readOnly){
       return '<div style="display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line);">'+
         '<div style="width:34px; height:34px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; background:'+(up?'#16A34A':'#F59E0B')+';">'+(up?'↑':'⚒')+'</div>'+
         '<div style="flex:1; min-width:0;"><div style="font-weight:700; font-size:13.5px; overflow:hidden; text-overflow:ellipsis;">'+escapeHtml(p.ket||(up?L('Upgrade','Upgrade'):L('Perawatan','Maintenance')))+'</div>'+
-        '<div style="font-size:11.5px; color:var(--text-2);">'+escapeHtml(p.tanggal||'')+' • '+(up?L('Upgrade (tambah nilai)','Upgrade (adds value)'):L('Perawatan','Maintenance'))+(p.catat?' • '+escapeHtml(p.rekening||''):'')+'</div></div>'+
-        '<div class="mono" style="font-weight:800; font-size:13px; color:'+c+';">'+fmt(p.biaya||0)+'</div>'+
-        (readOnly || p.catat ? '' : '<button type="button" data-perb-link="'+escapeHtml(p.id)+'" style="border:1px solid var(--line); background:transparent; color:var(--primary); font-size:10.5px; font-weight:700; border-radius:999px; padding:3px 8px; cursor:pointer; white-space:nowrap;">'+L('Hubungkan','Link')+'</button>')+
+        '<div style="font-size:11.5px; color:var(--text-2);">'+escapeHtml(p.tanggal||'')+' • '+(up?L('Upgrade (tambah nilai)','Upgrade (adds value)'):L('Perawatan','Maintenance'))+(p.catat?' • '+escapeHtml(p.rekening||''):'')+(p.gratis?' • '+L('Tanpa biaya','No cost'):'')+'</div></div>'+
+        '<div class="mono" style="font-weight:800; font-size:13px; color:'+(p.gratis?'var(--text-2)':c)+';">'+(p.gratis?L('Gratis','Free'):fmt(p.biaya||0))+'</div>'+
+        (readOnly || p.catat || p.gratis ? '' : '<button type="button" data-perb-link="'+escapeHtml(p.id)+'" style="border:1px solid var(--line); background:transparent; color:var(--primary); font-size:10.5px; font-weight:700; border-radius:999px; padding:3px 8px; cursor:pointer; white-space:nowrap;">'+L('Hubungkan','Link')+'</button>')+
         (readOnly ? '' : '<button type="button" data-perb-del="'+escapeHtml(p.id)+'" style="border:none; background:transparent; color:var(--text-2); font-size:18px; cursor:pointer; padding:0 2px;">×</button>')+
       '</div>';
     }).join('');
@@ -17517,7 +17703,11 @@ function invPerbBuka(){
     '<label>'+L('Tanggal','Date')+'</label><input type="date" id="pb-tgl" value="'+todayISO()+'">'+
     '<label>'+L('Keterangan','Description')+'</label><input type="text" id="pb-ket" placeholder="'+L('Cth: Ganti oli, Tambah RAM','e.g. Oil change, RAM upgrade')+'">'+
     '<label>'+L('Biaya (Rp)','Cost (Rp)')+'</label><input type="text" id="pb-biaya" inputmode="numeric" placeholder="0">'+
-    invPerbSumberHtml('pb', true)+
+    '<label for="pb-gratis" style="display:flex; align-items:flex-start; gap:10px; margin-top:10px; padding:10px 12px; border-radius:14px; background:var(--input-bg); border:1px solid var(--line); cursor:pointer; text-transform:none; letter-spacing:0;">'+
+      '<input type="checkbox" id="pb-gratis" style="width:20px; height:20px; min-width:20px; margin:2px 0 0; padding:0; flex:none;">'+
+      '<span style="font-size:12.5px; line-height:1.45; font-weight:400;"><b style="font-weight:800;">'+L('Tanpa biaya (Rp0)','No cost (Rp0)')+'</b><br>'+
+      '<span style="color:var(--text-2);">'+L('Hanya dicatat di riwayat, tidak ada uang keluar dan saldo tidak berubah. Cth: dicuci sendiri, dibersihkan, diservis gratis.','Only logged in the history: no money goes out and no balance changes. e.g. washed yourself, cleaned, free servicing.')+'</span></span></label>'+
+    '<div id="pb-src-wrap">'+invPerbSumberHtml('pb', true)+'</div>'+
     '<div id="pb-err" style="color:var(--danger); font-size:12px; min-height:16px; margin-top:8px;"></div>'+
     '<div style="display:flex; gap:10px; margin-top:6px;"><button type="button" class="btn ghost" id="pb-batal" style="flex:1; margin:0;">'+L('Batal','Cancel')+'</button><button type="button" class="btn" id="pb-simpan" style="flex:1; margin:0;">'+L('Simpan','Save')+'</button></div>');
   function hint(){
@@ -17529,6 +17719,12 @@ function invPerbBuka(){
   hint();
   Array.prototype.forEach.call(ov.querySelectorAll('[data-pt]'), function(b){ b.addEventListener('click', function(){ tipe = b.getAttribute('data-pt'); hint(); }); });
   ov.querySelector('#pb-biaya').addEventListener('input', function(){ invPerbDots(this); });
+  ov.querySelector('#pb-gratis').addEventListener('change', function(){
+    var on = this.checked, bi = ov.querySelector('#pb-biaya');
+    bi.disabled = on; if(on) bi.value = '';
+    ov.querySelector('#pb-src-wrap').style.display = on ? 'none' : '';
+    ov.querySelector('#pb-err').textContent = '';
+  });
   invPerbSumberBind(ov, 'pb');
   ov.querySelector('#pb-batal').addEventListener('click', function(){ rekModalClose(ov); });
   ov.querySelector('#pb-simpan').addEventListener('click', function(){
@@ -17536,12 +17732,21 @@ function invPerbBuka(){
     var tgl = ov.querySelector('#pb-tgl').value || todayISO();
     var ket = ov.querySelector('#pb-ket').value.trim();
     var err = ov.querySelector('#pb-err');
-    if(ov.querySelector('#pb-sumber').value!=='stok' && biaya<=0){ err.textContent = L('Isi biaya dulu','Enter the cost first'); return; }
+    var gratis = ov.querySelector('#pb-gratis').checked;
+    var rawBiaya = String(ov.querySelector('#pb-biaya').value).trim();
+    /* mengetik angka 0 juga dianggap tanpa biaya; kolom kosong tidak (supaya tidak lupa mengisi) */
+    if(!gratis && ov.querySelector('#pb-sumber').value!=='stok' && biaya<=0){
+      if(rawBiaya!=='' && biaya===0) gratis = true;
+      else { err.textContent = L('Isi biaya, atau centang "Tanpa biaya (Rp0)"','Enter the cost, or tick "No cost (Rp0)"'); return; }
+    }
     var id = genId('pb');
     if(!Array.isArray(item.perbaikan)) item.perbaikan = [];
-    var rec = { id:id, tanggal:tgl, ket:ket, biaya:biaya, tipe:tipe };
-    var e = invPerbSumberTerapkan(ov, 'pb', item, rec);
-    if(e){ err.textContent = e; return; }
+    var rec = { id:id, tanggal:tgl, ket:ket, biaya:(gratis ? 0 : biaya), tipe:tipe };
+    if(gratis){ rec.gratis = true; }
+    else {
+      var e = invPerbSumberTerapkan(ov, 'pb', item, rec);
+      if(e){ err.textContent = e; return; }
+    }
     item.perbaikan.push(rec);
     saveData(); rekModalClose(ov); renderInventarisDetail();
     if(typeof renderDashboard==='function') try{ renderDashboard(); }catch(e){}
@@ -23307,6 +23512,7 @@ function wireEvents(){
   document.getElementById('keluar-aset-simpan').addEventListener('click', simpanKeluarkanAset);
   document.getElementById('tt-pindah-cancel').addEventListener('click', tutupPindahTitipan);
   document.getElementById('tt-pindah-simpan').addEventListener('click', simpanPindahTitipan);
+  document.getElementById('tt-pindah-catat').addEventListener('change', function(){ document.getElementById('tt-pindah-tf-wrap').style.display = this.checked ? '' : 'none'; });
   document.getElementById('tt-hutang-cancel').addEventListener('click', tutupKonversiTitipan);
   document.getElementById('tt-hutang-simpan').addEventListener('click', simpanKonversiTitipan);
   document.getElementById('tt-pindah-modal-overlay').addEventListener('click', function(ev){ if(ev.target===this) tutupPindahTitipan(); });
@@ -25841,7 +26047,7 @@ if(document.readyState==='loading'){
 })();
 </script>
 <script>
-document.addEventListener('change', function(e){ if(e.target && (e.target.id==='ge-jenis' || e.target.id==='ge-sumber')){ goalEditReadDraft(); renderGoals(); } });
+document.addEventListener('change', function(e){ if(e.target && (e.target.id==='ge-jenis' || e.target.id==='ge-sumber' || e.target.id==='ge-jenispg' || (e.target.id==='ge-perb-aset' && GOAL_EDIT && GOAL_EDIT.jenis==='biasa'))){ goalEditReadDraft(); renderGoals(); } });
 document.addEventListener('click', function(e){ var c = e.target && e.target.closest && e.target.closest('[data-goal-cat]'); if(c){ GOAL_FILTER = c.getAttribute('data-goal-cat'); renderGoals(); } });
 document.addEventListener('change', function(e){
   if(e.target && (e.target.id==='goal-kat' || e.target.id==='goal-jenis')){
@@ -25849,7 +26055,7 @@ document.addEventListener('change', function(e){
     if(gj && gj.value==='stok' && gk) setTimeout(function(){ budgetSetMetodeDefault('goal-rekening-tujuan', gk.value); }, 0);
   }
 });
-document.addEventListener('change', function(e){ if(e.target && (e.target.id==='goal-jenis' || e.target.id==='goal-sumber-aset')) goalFormFill(); if(e.target && e.target.id==='goal-filter'){ GOAL_FILTER = e.target.value; renderGoals(); } });
+document.addEventListener('change', function(e){ if(e.target && (e.target.id==='goal-jenis' || e.target.id==='goal-sumber-aset' || e.target.id==='goal-jenis-pg' || e.target.id==='goal-biasa-aset')) goalFormFill(); if(e.target && e.target.id==='goal-filter'){ GOAL_FILTER = e.target.value; renderGoals(); } });
 document.addEventListener('change', function(e){ if(e.target && e.target.id==='goalbuy-tipe' && typeof goalBuyTipeChanged==='function') goalBuyTipeChanged(); if(e.target && e.target.id==='goalbuy-pick' && typeof goalBuyPickChanged==='function') goalBuyPickChanged(); });
 </script>
 <script>
@@ -30262,10 +30468,10 @@ function srToggleHtml(v){
 /* ===== Kartu ATM: default kosong, harus di-add dulu (pilih rekening -> pilih desain kartu) ===== */
 function kartuOf(acc){ var r = rootOf(acc); return (DATA.kartu||[]).filter(function(k){ return k.acc===r; })[0] || null; }
 function kartuImgOf(acc){ return ACCOUNT_CARD_IMG[acc] || ACCOUNT_CARD_IMG[rootOf(acc)] || ''; }
-function accCardImg(acc){ var k = kartuOf(acc); return (k && (k.desain||'resmi')==='resmi') ? kartuImgOf(acc) : ''; }
+function accCardImg(acc){ var k = kartuOf(acc); if(k && k.desain==='foto' && k.img) return k.img; return (k && (k.desain||'resmi')==='resmi') ? kartuImgOf(acc) : ''; }
 function accCardBuild(acc, k, extraCls){
   var bd = getAccountBadge(acc) || {}, v = saldoAkun(acc), ds = (k && k.desain) || 'merek';
-  var img = ds==='resmi' ? kartuImgOf(acc) : '';
+  var img = ds==='resmi' ? kartuImgOf(acc) : ((ds==='foto' && k && k.img) ? k.img : '');
   var bg, extra = '';
   if(img) bg = 'background-image:url('+img+');';
   else if(ds==='gelap') bg = 'background:linear-gradient(135deg,#34343a,#0c0c0e);';
@@ -30277,8 +30483,30 @@ function accCardBuild(acc, k, extraCls){
 }
 function accCardInner(acc, extraCls){ return accCardBuild(acc, kartuOf(acc), extraCls); }
 
-var KT_ST = { acc:'', desain:'', last4:'', edit:false };
-var KT_DESAIN = [['resmi','Kartu resmi','Official card'],['merek','Warna bank','Bank color'],['gelap','Hitam','Black'],['terang','Putih','White']];
+var KT_ST = { acc:'', desain:'', last4:'', edit:false, img:'' };
+var KT_DESAIN = [['resmi','Kartu resmi','Official card'],['foto','Foto sendiri','My photo'],['merek','Warna bank','Bank color'],['gelap','Hitam','Black'],['terang','Putih','White']];
+/* Foto kartu sendiri: dipotong ke rasio kartu ATM (85,6 x 54 mm), dikecilkan, disimpan sebagai data URL JPEG kecil di DATA.kartu[].img */
+function kartuFoto(inp){
+  var f = inp && inp.files && inp.files[0]; if(!f) return;
+  if(!/^image\//.test(f.type)){ toast(L('Pilih file gambar','Choose an image file')); return; }
+  var fr = new FileReader();
+  fr.onerror = function(){ toast(L('Gagal membaca foto','Could not read the photo')); };
+  fr.onload = function(){
+    var im = new Image();
+    im.onerror = function(){ toast(L('Foto tidak bisa dibuka','The photo could not be opened')); };
+    im.onload = function(){
+      try{
+        var W = 720, H = 454, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var cx = cv.getContext('2d'), r = Math.max(W/im.width, H/im.height), dw = im.width*r, dh = im.height*r;
+        cx.drawImage(im, (W-dw)/2, (H-dh)/2, dw, dh);
+        KT_ST.img = cv.toDataURL('image/jpeg', 0.82); KT_ST.desain = 'foto';
+        kartuRender();
+      }catch(e){ console.error(e); toast(L('Foto gagal diproses','The photo could not be processed')); }
+    };
+    im.src = fr.result;
+  };
+  fr.readAsDataURL(f);
+}
 function kartuKandidat(){
   var sudah = (DATA.kartu||[]).map(function(k){ return k.acc; });
   return accountsAktif().filter(function(a){
@@ -30290,7 +30518,7 @@ function kartuKandidat(){
 function kartuDesainDefault(acc){ return kartuImgOf(acc) ? 'resmi' : 'merek'; }
 function kartuBuka(editAcc){
   var k = editAcc ? kartuOf(editAcc) : null;
-  KT_ST = k ? { acc:k.acc, desain:k.desain||kartuDesainDefault(k.acc), last4:k.last4||'', edit:true } : { acc:'', desain:'', last4:'', edit:false };
+  KT_ST = k ? { acc:k.acc, desain:k.desain||kartuDesainDefault(k.acc), last4:k.last4||'', edit:true, img:k.img||'' } : { acc:'', desain:'', last4:'', edit:false, img:'' };
   var ov = document.getElementById('kt-ov');
   if(!ov){ ov = document.createElement('div'); ov.id = 'kt-ov'; ov.className = 'kt-ov'; ov.addEventListener('click', function(e){ if(e.target===ov) kartuTutup(); }); document.body.appendChild(ov); }
   ov.classList.add('show'); kartuRender();
@@ -30313,9 +30541,13 @@ function kartuRender(){
   if(KT_ST.acc){
     var opts = KT_DESAIN.filter(function(d){ return d[0]!=='resmi' || kartuImgOf(KT_ST.acc); });
     h += '<div class="kt-step"><span>2</span>'+L('Pilih desain kartu','Choose card design')+'</div><div class="kt-grid">'+opts.map(function(d){
-      var c = accCardBuild(KT_ST.acc, { desain:d[0], last4:KT_ST.last4 }, ' wl-static');
+      var c = accCardBuild(KT_ST.acc, { desain:d[0], last4:KT_ST.last4, img:KT_ST.img }, ' wl-static');
       return '<button type="button" class="kt-tile'+(KT_ST.desain===d[0]?' on':'')+'" onclick="kartuPilihDesain(\''+d[0]+'\')"><div class="wl-card'+c.cls+'" style="'+c.style+'">'+c.html+'</div><span>'+L(d[1],d[2])+'</span></button>';
     }).join('')+'</div>';
+    if(KT_ST.desain==='foto'){
+      h += '<div class="kt-note" style="margin:8px 0;">'+L('Ambil atau pilih foto kartumu. Foto otomatis dipotong seukuran kartu. Tutup atau potong dulu nomor kartu lengkap dan CVV di foto sebelum diunggah.','Take or choose a photo of your card. It is cropped to card size automatically. Cover or crop out the full card number and CVV before uploading.')+'</div>'+
+        '<label class="btn ghost" style="display:block; text-align:center; cursor:pointer; margin-bottom:6px;">'+(KT_ST.img ? L('Ganti foto','Change photo') : L('Pilih foto kartu','Choose card photo'))+'<input type="file" accept="image/*" style="display:none;" onchange="kartuFoto(this)"></label>';
+    }
     h += '<div class="kt-step"><span>3</span>'+L('4 digit terakhir kartu (opsional)','Last 4 digits of card (optional)')+'</div>'+
       '<input type="text" class="kt-in" inputmode="numeric" maxlength="4" placeholder="1234" value="'+escapeHtml(KT_ST.last4)+'" oninput="this.value=this.value.replace(/\\D/g,\'\'); KT_ST.last4=this.value;">'+
       '<div class="kt-note">'+L('Cukup 4 digit terakhir. Jangan isi nomor kartu lengkap, PIN, atau CVV.','Last 4 digits only. Never enter the full card number, PIN, or CVV.')+'</div>';
@@ -30331,8 +30563,11 @@ function kartuSimpan(){
   if(l4 && l4.length!==4){ toast(L('Isi tepat 4 digit terakhir, atau kosongkan','Enter exactly 4 digits, or leave it empty')); return; }
   if(!Array.isArray(DATA.kartu)) DATA.kartu = [];
   var k = (DATA.kartu||[]).filter(function(x){ return x.acc===a; })[0];
-  if(k){ k.desain = KT_ST.desain || kartuDesainDefault(a); k.last4 = l4; }
-  else DATA.kartu.push({ id:genId('kt'), acc:a, desain:KT_ST.desain || kartuDesainDefault(a), last4:l4 });
+  var dsn = KT_ST.desain || kartuDesainDefault(a);
+  if(dsn==='foto' && !KT_ST.img){ toast(L('Pilih foto kartunya dulu, atau pilih desain lain','Choose the card photo first, or pick another design')); return; }
+  var imgSave = (dsn==='foto') ? KT_ST.img : '';
+  if(k){ k.desain = dsn; k.last4 = l4; if(imgSave) k.img = imgSave; else delete k.img; }
+  else { var nk = { id:genId('kt'), acc:a, desain:dsn, last4:l4 }; if(imgSave) nk.img = imgSave; DATA.kartu.push(nk); }
   try{ saveData(); }catch(e){ console.error(e); }
   kartuTutup();
   try{ localStorage.setItem('tk_sr_view','kartu'); }catch(e){}
@@ -34027,5 +34262,91 @@ html #set-accounts .rek-block[style*="margin-left"] > div:first-child{border-bot
 .kt-other{margin:0 0 10px; padding:12px; border-radius:14px; border:1px solid rgba(45,212,191,.45); background:rgba(45,212,191,.08); font-size:13px; font-weight:600;}
 .kt-other > div{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
 </style>
+<script id="tk-nama-picker">
+/* Kolom nama orang di Dana Titipan, form titipan di Pemasukan/Transfer, dan "Dipinjam oleh" di Inventaris memuat daftar dari master nama orang
+   (Kelola Kategori > Untuk Siapa) + nama yang sudah pernah dipakai. Kalau orangnya belum ada, pilih
+   "+ Tambah orang baru": nama langsung masuk ke master dan terpilih di form.
+   Elemen input aslinya (#tt-nama dst.) tetap dipakai (disembunyikan), jadi simpan/ubah/reset data tidak berubah. */
+(function(){
+  var IDS = ['tt-nama','pm-tt-nama','tf-tt-nama','inv-pinjam-oleh'];
+  var VD = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function names(){
+    var seen = {}, out = [];
+    function add(n){ n = String(n==null?'':n).trim(); if(!n || n.toLowerCase()==='saya') return; var k = n.toLowerCase(); if(seen[k]) return; seen[k] = 1; out.push(n); }
+    (DATA.untukSiapa||[]).forEach(add);                                         /* master nama orang */
+    (DATA.pengeluaran||[]).forEach(function(p){ (p.untukOrang||[]).forEach(function(o){ add(o && o.nama); }); });
+    (DATA.titipan||[]).forEach(function(t){ add(t && t.nama); });               /* pemilik titipan yang pernah dicatat */
+    (DATA.inventaris||[]).forEach(function(x){ add(x && x.dipinjamOleh); });    /* peminjam aset yang pernah dicatat */
+    return out;
+  }
+  function esc(x){ return escapeHtml(String(x)); }
+  function fill(inp){
+    var sel = inp._pk; if(!sel) return;
+    var cur = VD.get.call(inp).trim(), list = names();
+    var known = cur ? list.filter(function(n){ return n.toLowerCase()===cur.toLowerCase(); })[0] : '';
+    var html = '<option value="">'+L('Pilih orang...','Choose a person...')+'</option>'+
+      list.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join('');
+    if(cur && !known) html += '<option value="'+esc(cur)+'">'+esc(cur)+'</option>';   /* nama lama yang tidak ada di daftar tetap tampil */
+    html += '<option value="__baru__">'+L('+ Tambah orang baru…','+ Add a new person…')+'</option>';
+    sel.innerHTML = html;
+    sel.value = cur ? (known || cur) : '';
+    if(cur && known && known!==cur) VD.set.call(inp, known);
+    inp.style.display = 'none';
+  }
+  function refreshAll(){ IDS.forEach(function(id){ var e = document.getElementById(id); if(e && e._pk) fill(e); }); }
+  /* tambah ke master "Untuk Siapa" */
+  function tambahOrang(inp, prev){
+    var ov = rekModal(
+      '<h3 style="margin:0 0 6px;">'+L('Tambah Orang Baru','Add a New Person')+'</h3>'+
+      '<div style="font-size:12px; color:var(--text-2); line-height:1.5; margin-bottom:10px;">'+L('Nama ini disimpan ke master "Untuk Siapa", jadi bisa dipilih lagi di form lain.','This name is saved to the "For Whom" master list, so you can pick it again in other forms.')+'</div>'+
+      '<label>'+L('Nama','Name')+'</label><input type="text" id="tkn-nama" maxlength="40" placeholder="'+L('cth: Budi','e.g. Budi')+'" autocomplete="off">'+
+      '<div id="tkn-err" style="color:var(--danger); font-size:12px; min-height:16px; margin-top:6px;"></div>'+
+      '<div style="display:flex; gap:10px; margin-top:6px;"><button type="button" class="btn ghost" id="tkn-batal" style="flex:1; margin:0;">'+L('Batal','Cancel')+'</button><button type="button" class="btn" id="tkn-simpan" style="flex:1; margin:0;">'+L('Simpan','Save')+'</button></div>');
+    var ni = ov.querySelector('#tkn-nama'); setTimeout(function(){ try{ ni.focus(); }catch(e){} }, 60);
+    function batal(){ rekModalClose(ov); VD.set.call(inp, prev); fill(inp); }
+    function simpan(){
+      var nama = ni.value.replace(/\s+/g,' ').trim(), err = ov.querySelector('#tkn-err');
+      if(!nama){ err.textContent = L('Isi nama dulu','Enter a name first'); return; }
+      if(nama.toLowerCase()==='saya'){ err.textContent = L('"Saya" sudah ada sebagai pilihan bawaan','"Saya" already exists as a built-in option'); return; }
+      if(!Array.isArray(DATA.untukSiapa)) DATA.untukSiapa = [];
+      var ada = DATA.untukSiapa.filter(function(n){ return String(n).toLowerCase()===nama.toLowerCase(); })[0];
+      var pakai = ada || nama;
+      if(!ada) DATA.untukSiapa.push(pakai);
+      try{ saveData(); }catch(e){}
+      try{ refreshFormSelectsAfterCategoryChange(); }catch(e){}
+      try{ if(document.getElementById('view-kelola-kategori')) renderCustomListSection('untukSiapa'); }catch(e){}
+      rekModalClose(ov);
+      VD.set.call(inp, pakai); refreshAll();
+      inp.dispatchEvent(new Event('input', {bubbles:true}));
+      toast(ada ? L('"'+pakai+'" sudah ada di master, dipilih','"'+pakai+'" is already in the master list, selected') : L('"'+pakai+'" ditambahkan ke master','"'+pakai+'" added to the master list'));
+    }
+    ov.querySelector('#tkn-batal').addEventListener('click', batal);
+    ov.querySelector('#tkn-simpan').addEventListener('click', simpan);
+    ni.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); simpan(); } });
+  }
+  function build(inp){
+    if(!inp || inp._pk) return;
+    var sel = document.createElement('select'); sel.id = inp.id+'-pilih'; sel.setAttribute('aria-label', L('Pilih orang','Choose a person'));
+    inp.parentNode.insertBefore(sel, inp); inp._pk = sel;
+    /* nilai diatur lewat kode (ubah data, reset setelah simpan): pilihan ikut menyesuaikan */
+    Object.defineProperty(inp, 'value', { configurable:true,
+      get: function(){ return VD.get.call(this); },
+      set: function(v){ VD.set.call(this, v); fill(this); } });
+    sel.addEventListener('change', function(){
+      if(sel.value==='__baru__'){ var prev = VD.get.call(inp); tambahOrang(inp, prev); return; }
+      VD.set.call(inp, sel.value);
+      inp.dispatchEvent(new Event('input', {bubbles:true}));
+    });
+    fill(inp);
+  }
+  function refresh(){ IDS.forEach(function(id){ var e = document.getElementById(id); if(e){ if(!e._pk) build(e); else fill(e); } }); }
+  refresh();
+  var g = window.go;
+  if(typeof g === 'function'){
+    window.go = function(){ var r = g.apply(this, arguments); try{ refresh(); }catch(e){} return r; };
+  }
+  window.ttNamaRefresh = refresh;
+})();
+</script>
 </body>
 </html>
