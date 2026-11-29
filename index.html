@@ -30191,7 +30191,9 @@ function renderSaldoRekeningPage(){
   });
   var srv = srGetView();
   if(srv==='kartu' && srFilter==='all'){
-    var fc = ['bank','ewallet','cash','investasi','pulsa'].filter(function(k){ return list.some(function(a){ return (ACCOUNT_CATEGORY[a]||'bank')===k; }); })[0];
+    var _ord = ['bank','ewallet','cash','investasi','pulsa'];
+    var fc = _ord.filter(function(k){ return list.some(function(a){ return (ACCOUNT_CATEGORY[a]||'bank')===k && kartuOf(a); }); })[0] ||
+             _ord.filter(function(k){ return list.some(function(a){ return (ACCOUNT_CATEGORY[a]||'bank')===k; }); })[0];
     if(fc){ srFilter = fc; list = list.filter(function(a){ return (ACCOUNT_CATEGORY[a]||'bank')===fc; }); }
   }
   var sum = '<div class="sr-sum"><div class="sr-s"><span>'+L('Total saldo','Total balance')+'</span><b>'+maskOrFmt(total)+'</b><button type="button" class="sr-eye" onclick="srToggleEye()" aria-label="'+L('Sembunyikan nominal','Hide amounts')+'">'+(saldoHidden ? SR_EYE_OFF : SR_EYE_ON)+'</button></div>'+
@@ -30199,7 +30201,8 @@ function renderSaldoRekeningPage(){
     (minus>0 ? '<div class="sr-s"><span>'+L('Saldo minus','Overdrawn')+'</span><b style="color:var(--danger);">'+maskOrFmt(minus)+'</b></div>' : '')+
     '<div class="sr-s"><span>'+L('Jumlah rekening','Accounts')+'</span><b>'+list.length+'</b></div></div>';
   var chips = '<div class="sr-chips">'+(srv==='kartu' ? ['bank','ewallet','cash','investasi','pulsa'] : ['all','cash','ewallet','bank','investasi','pulsa']).map(function(k){
-    return '<button type="button" class="sr-chip'+(k===srFilter ? ' on' : '')+'" onclick="srSetFilter(\''+k+'\')">'+(k==='all' ? L('Semua','All') : escapeHtml(REK_KAT_LABEL[k]||k))+'</button>';
+    var _cn = (srv==='kartu' && k!=='all') ? accountsAktif().filter(function(a){ return !isChildAccountEntry(a) && (ACCOUNT_CATEGORY[a]||'bank')===k && kartuOf(a); }).length : 0;
+    return '<button type="button" class="sr-chip'+(k===srFilter ? ' on' : '')+'" onclick="srSetFilter(\''+k+'\')">'+(k==='all' ? L('Semua','All') : escapeHtml(REK_KAT_LABEL[k]||k))+(_cn ? ' <b class="sr-cnt">'+_cn+'</b>' : '')+'</button>';
   }).join('')+'</div>';
   var order = ['cash','ewallet','bank','investasi','pulsa'], groups = {}, totals = {}, rowHtml = {};
   order.forEach(function(k){ groups[k] = []; totals[k] = 0; });
@@ -30229,8 +30232,12 @@ function renderSaldoRekeningPage(){
     var more = cardList.length>SR_MAXC ? '<button type="button" class="sr-chip wl-more" onclick="srToggleAll()">'+(SR_ALL ? L('Ringkas','Show less') : L('Lihat semua','View all')+' ('+cardList.length+')')+'</button>' : '';
     var restHtml = (cardList.length && rest.length) ? '<div class="sr-gh" style="margin-top:16px;"><span>'+L('Rekening lainnya','Other accounts')+'<small>'+rest.length+' '+L('rekening','accounts')+'</small></span></div>'+'<div class="sr-rest">'+rest.map(function(a){ return rowHtml[a] || ''; }).join('')+'</div>' : '';
     var addBtn = '<button type="button" class="sr-chip kt-add" onclick="kartuBuka()">+ '+L('Tambah Kartu','Add Card')+'</button>';
+    var _others = ['bank','ewallet','cash','investasi','pulsa'].map(function(k){
+      return {k:k, n:accountsAktif().filter(function(a){ return !isChildAccountEntry(a) && (ACCOUNT_CATEGORY[a]||'bank')===k && kartuOf(a); }).length};
+    }).filter(function(o){ return o.n>0 && o.k!==srFilter; });
+    var otherHtml = (!shown.length && _others.length) ? '<div class="kt-other"><span>'+L('Belum ada kartu di kategori ini. Kartumu ada di:','No cards in this category. Your cards are in:')+'</span><div>'+_others.map(function(o){ return '<button type="button" class="sr-chip" onclick="srSetFilter(\''+o.k+'\')">'+escapeHtml(REK_KAT_LABEL[o.k]||o.k)+' <b class="sr-cnt">'+o.n+'</b></button>'; }).join('')+'</div></div>' : '';
     var stackHtml = shown.length ? '<div class="kt-bar">'+addBtn+'</div>'+srWalletHtml(shown)+more :
-      '<div class="kt-bar">'+addBtn+'</div><div class="kt-emptycard"><div class="kt-ec-ic">\uD83D\uDCB3</div><b>'+L('Belum ada kartu','No cards yet')+'</b><span>'+L('Kartu ATM kamu tampil di sini setelah ditambahkan. Caranya: tambah rekening dulu (mis. BNI) di Atur \u203a Kelola Rekening, lalu tekan Tambah Kartu dan pilih rekening serta desain kartunya.','Your ATM cards show up here once added. First add the account (e.g. BNI) in Settings \u203a Manage Accounts, then tap Add Card and pick the account and card design.')+'</span><div class="kt-ec-btns"><button type="button" class="kt-ec-pri" onclick="kartuBuka()">+ '+L('Tambah Kartu','Add Card')+'</button><button type="button" class="kt-ec-sec" onclick="go(\'edit-saldo-awal\')">'+L('Tambah Rekening','Add Account')+'</button></div></div>';
+      '<div class="kt-bar">'+addBtn+'</div>'+otherHtml+'<div class="kt-emptycard"><div class="kt-ec-ic">\uD83D\uDCB3</div><b>'+L('Belum ada kartu','No cards yet')+'</b><span>'+L('Kartu ATM kamu tampil di sini setelah ditambahkan. Caranya: tambah rekening dulu (mis. BNI) di Atur \u203a Kelola Rekening, lalu tekan Tambah Kartu dan pilih rekening serta desain kartunya.','Your ATM cards show up here once added. First add the account (e.g. BNI) in Settings \u203a Manage Accounts, then tap Add Card and pick the account and card design.')+'</span><div class="kt-ec-btns"><button type="button" class="kt-ec-pri" onclick="kartuBuka()">+ '+L('Tambah Kartu','Add Card')+'</button><button type="button" class="kt-ec-sec" onclick="go(\'edit-saldo-awal\')">'+L('Tambah Rekening','Add Account')+'</button></div></div>';
     box.innerHTML = sum+chips+toggle+stackHtml+restHtml;
     if(shown.length) srWalletInit(shown);
     return;
@@ -33751,25 +33758,28 @@ html[data-theme="light"] #view-saldo-rekening .kt-emptycard{border-color:#B8B8B8
 </style>
 <script id="ki-js">
 /* ============ KALKULATOR PORSI INVESTASI (mode di tab Kalkulator, Laporan) ============
-   Kertas hitung: total dana dibagi per persentase -> tabel alokasi + grafik batang + catatan lot saham.
+   Total dana dibagi per instrumen. Tiap baris diisi persentase ATAU nominal Rp: yang satunya terisi otomatis.
    TIDAK mengubah saldo/laporan. Draf di DATA.kalkulatorInvDraft, simulasi tersimpan di DATA.kalkulatorInv. */
 (function(){
   var KI = null;
   var PAL = ['#5B8DEF','#D4A23A','#2E9E6E','#E5736B','#9B7FE0','#3FB8C9','#E08AC0','#8A9A5B'];
   function esc(x){ return escapeHtml(String(x==null ? '' : x)); }
-  function newRow(l,p,h){ return {l:l||'', p:(p==null?'':String(p)), h:(h==null?'':String(h))}; }
+  function newRow(l,p,n,src){ return {l:l||'', p:(p==null?'':String(p)), n:(n==null?'':String(n)), src:src||'p'}; }
   function blank(){ return {id:null, nama:'', total:'', rows:[newRow(),newRow(),newRow()]}; }
+  function fixRows(d){ d.rows.forEach(function(r){ if(r.n===undefined) r.n=''; if(r.src!=='n') r.src='p'; delete r.h; }); return d; }
   function muat(){
     if(KI) return;
     var d = DATA.kalkulatorInvDraft;
-    KI = (d && Array.isArray(d.rows)) ? d : blank();
+    KI = (d && Array.isArray(d.rows)) ? fixRows(d) : blank();
     DATA.kalkulatorInvDraft = KI;
   }
-  function setKI(x){ KI = x; DATA.kalkulatorInvDraft = KI; }
+  function setKI(x){ KI = fixRows(x); DATA.kalkulatorInvDraft = KI; }
   function pp(s){ var n = parseFloat(String(s==null?'':s).replace('%','').replace(',','.').trim()); return (isFinite(n) && n>0) ? Math.min(n,1000) : 0; }
   function money(s){ var n = window.kkParse(s); return isNaN(n) ? 0 : n; }
+  function loc(){ return isEN() ? 'en-US' : 'id-ID'; }
   function fmtPct(n){ var r = Math.round(n*100)/100; return String(r).replace('.', isEN()?'.':','); }
-  function fmtInput(v){ var n = window.kkParse(v); return isNaN(n) ? v : n.toLocaleString(isEN()?'en-US':'id-ID'); }
+  function fmtNum(n){ return Math.round(n).toLocaleString(loc()); }
+  function fmtInput(v){ var n = window.kkParse(v); return isNaN(n) ? v : n.toLocaleString(loc()); }
   function liveFmt(t){
     if(!/^[\d.]*$/.test(t.value)) return;
     var pos = t.selectionStart, before = t.value.slice(0,pos).replace(/\./g,'').length;
@@ -33781,59 +33791,67 @@ html[data-theme="light"] #view-saldo-rekening .kt-emptycard{border-color:#B8B8B8
       try{ t.setSelectionRange(np,np); }catch(e){}
     }
   }
+  /* isi kolom "pasangannya": diisi persen -> nominal terisi; diisi nominal -> persen terisi */
+  function syncRow(r, rowEl){
+    var t = money(KI.total), pEl = rowEl && rowEl.querySelector('.ki-p'), nEl = rowEl && rowEl.querySelector('.ki-n');
+    if(r.src==='n'){
+      var nv = money(r.n); r.p = (t>0 && nv>0) ? fmtPct(nv/t*100) : '';
+      if(pEl && document.activeElement!==pEl) pEl.value = r.p;
+    } else {
+      var pv = pp(r.p); r.n = (t>0 && pv>0) ? fmtNum(t*pv/100) : '';
+      if(nEl && document.activeElement!==nEl) nEl.value = r.n;
+    }
+  }
+  function syncAll(){
+    var rows = document.querySelectorAll('#ki-rows .ki-row');
+    KI.rows.forEach(function(r,i){ syncRow(r, rows[i]); });
+  }
   function hitung(){
-    var total = money(KI.total), items = [], sumP = 0;
+    var total = money(KI.total), items = [];
     KI.rows.forEach(function(r,i){
-      var p = pp(r.p); if(!p) return;
-      var nm = (r.l||'').trim() || L('Instrumen '+(i+1), 'Instrument '+(i+1));
-      items.push({i:i, nama:nm, p:p, h:money(r.h), a:0}); sumP += p;
+      var nv = money(r.n), pv = pp(r.p), nm = (r.l||'').trim() || L('Instrumen '+(i+1), 'Instrument '+(i+1));
+      if(r.src==='n' && nv>0) items.push({i:i, nama:nm, mode:'n', a:nv, p:(total>0 ? nv/total*100 : 0)});
+      else if(pv>0) items.push({i:i, nama:nm, mode:'p', p:pv, a:0});
     });
-    sumP = Math.round(sumP*100)/100;
-    var exact = items.map(function(x){ return total*x.p/100; }), alloc;
-    if(Math.abs(sumP-100) < 0.0001 && items.length){
-      /* total persen = 100: bagi habis tanpa selisih rupiah (sisa pembulatan ke pecahan terbesar) */
+    var pRows = items.filter(function(x){ return x.mode==='p'; });
+    var exact = pRows.map(function(x){ return total*x.p/100; }), alloc;
+    var sumPp = pRows.reduce(function(a,x){ return a+x.p; }, 0);
+    if(pRows.length===items.length && items.length && Math.abs(sumPp-100)<0.005){
+      /* semua berbasis persen dan totalnya 100%: bagi habis tanpa selisih rupiah */
       alloc = exact.map(Math.floor);
       var rem = Math.round(total) - alloc.reduce(function(a,b){ return a+b; }, 0);
       exact.map(function(v,k){ return {k:k, f:v-Math.floor(v)}; }).sort(function(a,b){ return b.f-a.f; })
         .slice(0, Math.max(0,rem)).forEach(function(o){ alloc[o.k]++; });
     } else alloc = exact.map(Math.round);
-    var sumA = 0;
-    items.forEach(function(x,k){
-      x.a = alloc[k]; sumA += x.a;
-      if(x.h>0){ x.lotCost = x.h*100; x.lots = Math.floor(x.a/x.lotCost); x.used = x.lots*x.lotCost; x.sisa = x.a-x.used; }
-    });
-    return {total:total, items:items, sumP:sumP, sumA:sumA};
+    pRows.forEach(function(x,k){ x.a = alloc[k]; });
+    var sumA = items.reduce(function(a,x){ return a+x.a; }, 0), tol = items.length;
+    return {total:total, items:items, sumA:sumA, tol:tol,
+            over: sumA-total>tol, under: total-sumA>tol};
   }
   function outHtml(){
     var h = hitung();
     if(!(h.total>0) || !h.items.length){
-      return '<div class="ki-empty">'+L('Isi total dana dan persentase tiap instrumen untuk melihat simulasi porsi.','Enter the total fund and each instrument\'s percentage to see the portion simulation.')+'</div>';
+      return '<div class="ki-empty">'+L('Isi total dana, lalu isi persentase atau nominal tiap instrumen. Salah satunya terisi, yang lain mengikuti otomatis.','Enter the total fund, then fill in each instrument\'s percentage or amount. Fill in one and the other follows automatically.')+'</div>';
     }
+    var balanced = !h.over && !h.under, totPct = balanced ? 100 : h.sumA/h.total*100;
     var o = '<div class="ki-sum">'+L('Untuk total dana ','For a total fund of ')+'<b>'+fmt(h.total)+'</b></div>';
     o += '<div class="ki-tbl"><div class="ki-th"><span>'+L('Instrumen','Instrument')+'</span><span>'+L('Persentase','Percentage')+'</span><span>'+L('Alokasi','Allocation')+'</span></div>';
     h.items.forEach(function(x){
       o += '<div class="ki-tr"><span class="ki-nm"><i style="background:'+PAL[x.i%PAL.length]+';"></i>'+esc(x.nama)+'</span><span>'+fmtPct(x.p)+'%</span><span class="mono">'+fmt(x.a)+'</span></div>';
     });
-    if(h.sumP<100) o += '<div class="ki-tr ki-un"><span class="ki-nm"><i style="background:#8884;"></i>'+L('Belum dialokasikan','Unallocated')+'</span><span>'+fmtPct(100-h.sumP)+'%</span><span class="mono">'+fmt(h.total-h.sumA)+'</span></div>';
-    o += '<div class="ki-tr ki-tot"><span>Total</span><span>'+fmtPct(h.sumP)+'%</span><span class="mono">'+fmt(h.sumA)+'</span></div></div>';
-    /* visualisasi */
-    var base = Math.max(100, h.sumP), seg = '', leg = '';
+    if(h.under) o += '<div class="ki-tr ki-un"><span class="ki-nm"><i style="background:#8884;"></i>'+L('Belum dialokasikan','Unallocated')+'</span><span>'+fmtPct((h.total-h.sumA)/h.total*100)+'%</span><span class="mono">'+fmt(h.total-h.sumA)+'</span></div>';
+    o += '<div class="ki-tr ki-tot"><span>Total</span><span>'+fmtPct(totPct)+'%</span><span class="mono">'+fmt(h.sumA)+'</span></div></div>';
+    var base = Math.max(h.total, h.sumA), seg = '', leg = '';
     h.items.forEach(function(x){
       var c = PAL[x.i%PAL.length];
-      seg += '<i style="width:'+(x.p/base*100)+'%; background:'+c+';"></i>';
+      seg += '<i style="width:'+(x.a/base*100)+'%; background:'+c+';"></i>';
       leg += '<span style="color:'+c+';">'+esc(x.nama)+' '+fmtPct(x.p)+'%</span>';
     });
-    if(h.sumP<100) seg += '<i style="width:'+((100-h.sumP)/base*100)+'%; background:rgba(127,127,127,.35);"></i>';
+    if(h.under) seg += '<i style="width:'+((h.total-h.sumA)/base*100)+'%; background:rgba(127,127,127,.35);"></i>';
     o += '<div class="ki-viz"><div class="ki-viz-t">'+L('Visualisasi alokasi','Allocation visualization')+'</div><div class="ki-bar">'+seg+'</div><div class="ki-leg">'+leg+'</div></div>';
-    /* catatan */
     var n = [];
-    if(h.sumP>100) n.push('<p class="ki-warn">'+L('Total persentase '+fmtPct(h.sumP)+'%, kelebihan '+fmtPct(h.sumP-100)+'% ('+fmt(h.sumA-h.total)+') melebihi total dana. Kurangi porsi salah satu instrumen.','Total percentage is '+fmtPct(h.sumP)+'%, '+fmtPct(h.sumP-100)+'% ('+fmt(h.sumA-h.total)+') over the total fund. Reduce one of the portions.')+'</p>');
-    else if(h.sumP<100) n.push('<p>'+L('Total persentase baru '+fmtPct(h.sumP)+'%. Masih ada '+fmtPct(100-h.sumP)+'% ('+fmt(h.total-h.sumA)+') yang belum dialokasikan.','Total percentage is only '+fmtPct(h.sumP)+'%. '+fmtPct(100-h.sumP)+'% ('+fmt(h.total-h.sumA)+') is still unallocated.')+'</p>');
-    h.items.forEach(function(x){
-      if(!(x.h>0)) return;
-      if(x.lots<1) n.push('<p class="ki-warn"><b>'+esc(x.nama)+'</b>: '+L('minimal beli 1 lot (100 lembar) = '+fmt(x.lotCost)+'. Dana '+fmt(x.a)+' belum cukup, kurang '+fmt(x.lotCost-x.a)+'. Sesuaikan porsinya atau kumpulkan kekurangannya dulu.','the minimum purchase is 1 lot (100 shares) = '+fmt(x.lotCost)+'. The '+fmt(x.a)+' allocation is not enough, short by '+fmt(x.lotCost-x.a)+'. Adjust the portion or save up the shortfall first.')+'</p>');
-      else n.push('<p><b>'+esc(x.nama)+'</b>: '+L(x.lots+' lot ('+(x.lots*100).toLocaleString('id-ID')+' lembar) = '+fmt(x.used)+', sisa '+fmt(x.sisa)+'.', x.lots+' lot ('+(x.lots*100).toLocaleString('en-US')+' shares) = '+fmt(x.used)+', remaining '+fmt(x.sisa)+'.')+'</p>');
-    });
+    if(h.over) n.push('<p class="ki-warn">'+L('Total alokasi '+fmt(h.sumA)+' melebihi total dana '+fmt(h.total)+' sebesar '+fmt(h.sumA-h.total)+' ('+fmtPct((h.sumA-h.total)/h.total*100)+'%). Kurangi porsi salah satu instrumen.','The total allocation '+fmt(h.sumA)+' exceeds the total fund '+fmt(h.total)+' by '+fmt(h.sumA-h.total)+' ('+fmtPct((h.sumA-h.total)/h.total*100)+'%). Reduce one of the portions.')+'</p>');
+    else if(h.under) n.push('<p>'+L('Total alokasi baru '+fmtPct(totPct)+'%. Masih ada '+fmtPct(100-totPct)+'% ('+fmt(h.total-h.sumA)+') yang belum dialokasikan.','The total allocation is only '+fmtPct(totPct)+'%. '+fmtPct(100-totPct)+'% ('+fmt(h.total-h.sumA)+') is still unallocated.')+'</p>');
     n.push('<p class="ki-dim">'+L('Hitungan belum termasuk biaya transaksi. Ini hanya simulasi, bukan saran investasi.','Calculations exclude transaction fees. This is a simulation only, not investment advice.')+'</p>');
     return o + '<div class="ki-notes"><b>'+L('Catatan','Notes')+':</b>'+n.join('')+'</div>';
   }
@@ -33843,7 +33861,7 @@ html[data-theme="light"] #view-saldo-rekening .kt-emptycard{border-color:#B8B8B8
       '<div class="ki-r1"><i class="ki-dot" style="background:'+c+';"></i><input type="text" class="ki-l" maxlength="40" placeholder="'+L(['Cth: Saham BBRI','Cth: Emas Pegadaian','Cth: Dana darurat'][i]||'Cth: Reksa dana',['e.g. BBRI stock','e.g. Pegadaian gold','e.g. Emergency fund'][i]||'e.g. Mutual fund')+'" value="'+esc(r.l)+'">'+
         '<button type="button" class="kk-del" data-ki="del" aria-label="'+L('Hapus baris','Remove row')+'">×</button></div>'+
       '<div class="ki-r2"><div class="ki-f"><label>'+L('Persentase','Percentage')+'</label><div class="ki-amt"><input type="text" class="ki-p" inputmode="decimal" placeholder="0" value="'+esc(r.p)+'"><span>%</span></div></div>'+
-      '<div class="ki-f"><label>'+L('Harga/lembar (opsional)','Price/share (optional)')+'</label><div class="ki-amt"><span>Rp</span><input type="text" class="ki-h" inputmode="decimal" placeholder="0" value="'+esc(r.h)+'"></div></div></div></div>';
+      '<div class="ki-f"><label>'+L('Nominal','Amount')+'</label><div class="ki-amt"><span>Rp</span><input type="text" class="ki-n" inputmode="decimal" placeholder="0" value="'+esc(r.n)+'"></div></div></div></div>';
   }
   function render(){
     muat();
@@ -33858,7 +33876,7 @@ html[data-theme="light"] #view-saldo-rekening .kt-emptycard{border-color:#B8B8B8
       '<div class="kk-add ki-add"><button type="button" data-ki="add">+ '+L('Instrumen','Instrument')+'</button><button type="button" data-ki="rata">'+L('Bagi rata','Split evenly')+'</button></div>'+
       '<div id="ki-out">'+outHtml()+'</div>'+
       '<div class="kk-foot"><button type="button" data-ki="reset">'+L('Kosongkan','Clear')+'</button></div>'+
-      '<div class="hint" style="margin-top:8px;">'+L('Ini hanya kertas hitung. Angka di sini tidak mengubah saldo atau laporanmu. Isi Harga/lembar untuk saham, supaya kelihatan jumlah lot yang bisa dibeli (1 lot = 100 lembar). Bisa ketik 2,5jt atau 750rb.','This is just scratch paper. Numbers here never change your balances or reports. Fill in Price/share for stocks to see how many lots you can buy (1 lot = 100 shares). You can type 2,5jt or 750rb.')+'</div></div>';
+      '<div class="hint" style="margin-top:8px;">'+L('Ini hanya kertas hitung. Angka di sini tidak mengubah saldo atau laporanmu. Isi Persentase atau Nominal, salah satunya saja: kolom satunya terisi otomatis dari Total dana. Bisa ketik 2,5jt atau 750rb.','This is just scratch paper. Numbers here never change your balances or reports. Fill in either Percentage or Amount: the other fills in automatically from the Total fund. You can type 2,5jt or 750rb.')+'</div></div>';
   }
   function updOut(){ var el = document.getElementById('ki-out'); if(el) el.innerHTML = outHtml(); }
   function switchHtml(mode){
@@ -33888,7 +33906,8 @@ html[data-theme="light"] #view-saldo-rekening .kt-emptycard{border-color:#B8B8B8
     else if(act==='add'){ KI.rows.push(newRow()); persist(); render(); var ls = document.querySelectorAll('#ki-rows .ki-l'); if(ls.length) ls[ls.length-1].focus(); }
     else if(act==='rata'){
       var n = KI.rows.length, each = Math.floor(10000/n)/100, used = 0;
-      KI.rows.forEach(function(r,k){ var v = (k===n-1) ? Math.round((100-used)*100)/100 : each; used += v; r.p = fmtPct(v); });
+      KI.rows.forEach(function(r,k){ var v = (k===n-1) ? Math.round((100-used)*100)/100 : each; used += v; r.p = fmtPct(v); r.src = 'p'; });
+      KI.rows.forEach(function(r){ syncRow(r, null); });
       persist(); render();
     }
     else if(act==='reset'){ setKI(blank()); persist(); render(); }
@@ -33911,14 +33930,17 @@ html[data-theme="light"] #view-saldo-rekening .kt-emptycard{border-color:#B8B8B8
   });
   document.addEventListener('input', function(ev){
     var t = ev.target; if(!t.closest || !t.closest('#ki-root')) return; muat();
-    if(t.id==='ki-total'){ liveFmt(t); KI.total = t.value; updOut(); return; }
+    if(t.id==='ki-total'){ liveFmt(t); KI.total = t.value; syncAll(); updOut(); return; }
     var rowEl = t.closest('.ki-row'); if(!rowEl) return;
     var r = KI.rows[parseInt(rowEl.getAttribute('data-i'),10)]; if(!r) return;
     if(t.classList.contains('ki-l')) r.l = t.value;
     else if(t.classList.contains('ki-p')){
-      var v = t.value.replace(/[^\d.,]/g,''); if(v!==t.value) t.value = v; r.p = v;
+      var v = t.value.replace(/[^\d.,]/g,''); if(v!==t.value) t.value = v;
+      r.p = v; r.src = 'p'; syncRow(r, rowEl);
     }
-    else if(t.classList.contains('ki-h')){ liveFmt(t); r.h = t.value; }
+    else if(t.classList.contains('ki-n')){
+      liveFmt(t); r.n = t.value; r.src = 'n'; syncRow(r, rowEl);
+    }
     updOut();
   });
   document.addEventListener('change', function(ev){
@@ -33928,8 +33950,11 @@ html[data-theme="light"] #view-saldo-rekening .kt-emptycard{border-color:#B8B8B8
       setKI(x ? {id:x.id, nama:x.nama, total:x.total, rows:JSON.parse(JSON.stringify(x.rows))} : blank());
       persist(); render(); return;
     }
-    if(t.id==='ki-total'){ t.value = fmtInput(t.value); KI.total = t.value; }
-    else if(t.classList.contains('ki-h')){ t.value = fmtInput(t.value); var re = t.closest('.ki-row'), r = KI.rows[parseInt(re.getAttribute('data-i'),10)]; if(r) r.h = t.value; }
+    if(t.id==='ki-total'){ t.value = fmtInput(t.value); KI.total = t.value; syncAll(); }
+    else if(t.classList.contains('ki-n')){
+      t.value = fmtInput(t.value); var re = t.closest('.ki-row'), r = KI.rows[parseInt(re.getAttribute('data-i'),10)];
+      if(r){ r.n = t.value; r.src = 'n'; syncRow(r, re); }
+    }
     persist(); updOut();
   });
 })();
@@ -33977,6 +34002,30 @@ html #ki-root#ki-root#ki-root input{min-width:0; width:100%; border:none !import
 .ki-notes p{margin:8px 0 0;}
 .ki-warn{color:var(--danger);}
 .ki-dim{color:var(--text-2); font-size:12px;}
+</style>
+<style id="tk-rek-block">
+/* Kelola Rekening: tiap rekening jadi panel sendiri dengan garis tepi jelas, supaya tidak menyatu */
+#set-accounts .rek-block{
+  position:relative; margin:0 0 16px !important; padding:14px 14px 16px 18px !important;
+  border:1.5px solid rgba(45,212,191,.42) !important; border-radius:18px;
+  background:rgba(45,212,191,.045); box-shadow:0 2px 10px rgba(0,0,0,.18); overflow:hidden;}
+#set-accounts .rek-block::before{content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:#2DD4BF;}
+#set-accounts .rek-block > div:first-child{padding-bottom:10px; margin-bottom:12px !important; border-bottom:1px dashed rgba(45,212,191,.35);}
+#set-accounts .rek-block > div:first-child > span:first-child{font-size:16px; font-weight:800 !important;}
+/* rekening turunan (nomor ke-2/ke-3): menjorok dan beraksen lebih redup */
+#set-accounts .rek-block[style*="margin-left"]{margin-left:18px !important; border-color:rgba(150,150,150,.45) !important; background:rgba(127,127,127,.06);}
+#set-accounts .rek-block[style*="margin-left"]::before{background:#7C8A87;}
+html[data-theme="light"] #set-accounts .rek-block{border-color:#0F766E !important; background:#F4F8F7; box-shadow:0 2px 8px rgba(0,0,0,.08);}
+html[data-theme="light"] #set-accounts .rek-block::before{background:#0F766E;}
+html[data-theme="light"] #set-accounts .rek-block > div:first-child{border-bottom-color:rgba(15,118,110,.35);}
+html[data-theme="light"] #set-accounts .rek-block[style*="margin-left"]{border-color:#8A8A8A !important; background:#F3F3F1;}
+html[data-theme="light"] #set-accounts .rek-block[style*="margin-left"]::before{background:#8A8A8A;}
+html #set-accounts .rek-block[style*="margin-left"] > div:first-child{border-bottom-color:rgba(127,127,127,.4);}
+</style>
+<style id="tk-kt-cnt">
+.sr-cnt{display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; margin-left:4px; border-radius:9px; background:#2DD4BF; color:#04241C; font-size:11px; font-weight:800; line-height:1;}
+.kt-other{margin:0 0 10px; padding:12px; border-radius:14px; border:1px solid rgba(45,212,191,.45); background:rgba(45,212,191,.08); font-size:13px; font-weight:600;}
+.kt-other > div{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
 </style>
 </body>
 </html>
