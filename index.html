@@ -1952,6 +1952,17 @@ html #view-dividen#view-dividen#view-dividen .dv-calc .r.t{border-top-color:rgba
 html #view-dividen#view-dividen#view-dividen #dv-save{background:linear-gradient(135deg,#14C795,#0B8F6A) !important; color:#fff !important; border:0 !important; font-weight:800; letter-spacing:.02em; box-shadow:0 14px 24px -12px rgba(18,184,134,.85) !important;}
 html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4px solid #12B886 !important; border-radius:14px;}
 </style>
+<style id="tk-split-desktop-fix">
+/* Desktop: area Split Kategori jangan dipecah jadi kolom sempit (baris split, tombol Tambah Kategori, dan Total tampil penuh satu kolom) */
+html[data-layout="desktop"] #view-keluar #pg-split-wrap{grid-template-columns:minmax(0,1fr) !important; grid-column:1 / -1 !important;}
+html[data-layout="desktop"] #view-keluar #pg-split-wrap > *{grid-column:1 / -1 !important; min-width:0;}
+html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:12px; align-items:end;}
+html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > :first-child{grid-column:1 / -1;}
+html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-ket{grid-column:1 / -1; order:3;}
+html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-wrap,
+html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > div:last-child{order:2;}
+html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-wrap[style*="none"] + .split-ket + div{grid-column:1 / -1;}
+</style>
 </head>
 <body>
 
@@ -2307,7 +2318,7 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
       <div class="grid2 catat-grid">
         <div class="qa" data-goto="investasi-beli" title="Tambah modal"><div class="ic" data-icon="trendUp"></div><div class="lb">Beli Investasi</div></div>
         <div class="qa" data-goto="investasi-jual" title="Cairkan investasi"><div class="ic" data-icon="trendDown"></div><div class="lb">Jual Investasi</div></div>
-        <div class="qa" data-goto="dividen" title="Penghasilan pasif"><div class="ic" data-icon="pie"></div><div class="lb">Dividen Saham</div></div>
+        <div class="qa" data-goto="dividen" title="Penghasilan pasif"><div class="ic" data-icon="pie"></div><div class="lb">Pendapatan Investasi</div></div>
       </div>
       <div class="catat-group-title">Aset & Pantau</div>
       <div class="grid2 catat-grid">
@@ -2873,7 +2884,7 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
 
   <!-- ============ DIVIDEN SAHAM ============ -->
   <div class="view" id="view-dividen"><main>
-    <div class="section-title"><span data-icon="dollar"></span>Dividen Saham</div>
+    <div class="section-title"><span data-icon="dollar"></span>Pendapatan Investasi</div>
     <div class="card dv-sum" id="dv-sum"></div>
     <div class="card" id="dr-card">
       <h3><span class="dot"></span>Pengingat Dividen</h3>
@@ -2896,13 +2907,14 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
     </div>
     <div class="card">
       <h3><span class="dot"></span><span id="dv-form-title">Catat Dividen Masuk</span></h3>
+      <div class="field"><label>Instrumen</label><select id="dv-ins"></select></div>
       <div class="dv-chips-lbl" id="dv-chips-lbl" style="display:none;">Saham yang kamu pegang (ketuk untuk isi otomatis)</div>
       <div class="dv-chips" id="dv-chips"></div>
       <div class="field"><label>Tanggal Diterima</label><input type="date" id="dv-tanggal"></div>
-      <div class="field"><label>Kode Saham</label><select id="dv-kode"><option value="">Pilih saham yang dimiliki</option></select><div class="meta" id="dv-kode-note" style="margin-top:4px; display:none;"></div></div>
+      <div class="field"><label id="dv-kode-lbl">Kode Saham</label><select id="dv-kode"><option value="">Pilih saham yang dimiliki</option></select><div class="meta" id="dv-kode-note" style="margin-top:4px; display:none;"></div></div>
       <div class="dv-hist" id="dv-hist" style="display:none;"></div>
-      <div class="field"><label>Jenis Dividen</label><select id="dv-jenis"><option>Final</option><option>Interim</option><option>Khusus</option><option>Saham (bonus)</option></select></div>
-      <div class="field"><label>Cara Hitung</label>
+      <div class="field"><label id="dv-jenis-lbl">Jenis Dividen</label><select id="dv-jenis"></select></div>
+      <div class="field" id="dv-mode-field"><label>Cara Hitung</label>
         <div class="toggle-row">
           <div class="toggle active" data-dvmode="dps">Per lembar</div>
           <div class="toggle" data-dvmode="total">Isi total</div>
@@ -2916,10 +2928,10 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
         <div class="field"><label>Dividen per Lembar (Rp)</label><input type="text" id="dv-dps" inputmode="decimal" placeholder="cth: 233,5"></div>
       </div>
       <div id="dv-total-wrap" style="display:none;">
-        <div class="field"><label>Dividen Kotor / Sebelum Pajak (Rp)</label><input type="text" class="money-input" id="dv-bruto" inputmode="numeric" placeholder="0"></div>
+        <div class="field"><label id="dv-bruto-lbl">Dividen Kotor / Sebelum Pajak (Rp)</label><input type="text" class="money-input" id="dv-bruto" inputmode="numeric" placeholder="0"></div>
       </div>
-      <div class="field"><label>Pajak Dividen (%)</label><input type="text" id="dv-pajak" inputmode="decimal" value="10" placeholder="10">
-        <div class="meta" style="margin-top:4px;">Umumnya 10% (PPh final dividen untuk orang pribadi). Isi 0 kalau tidak dipotong.</div></div>
+      <div class="field"><label id="dv-pajak-lbl">Pajak Dividen (%)</label><input type="text" id="dv-pajak" inputmode="decimal" value="10" placeholder="10">
+        <div class="meta" id="dv-pajak-meta" style="margin-top:4px;">Umumnya 10% (PPh final dividen untuk orang pribadi). Isi 0 kalau tidak dipotong.</div></div>
       <div class="dv-calc" id="dv-calc"></div>
       <div class="field"><label>Jumlah Masuk ke Rekening (opsional)</label><input type="text" class="money-input" id="dv-aktual" inputmode="numeric" placeholder="isi kalau beda dari hitungan di atas">
         <div class="meta" style="margin-top:4px;">Cocokkan dengan mutasi rekening/RDN kalau ada selisih pembulatan.</div></div>
@@ -2929,7 +2941,7 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
       <button class="btn" id="dv-save">Simpan Dividen</button>
       <button class="btn dv-cancel" id="dv-cancel" style="display:none;">Batal Edit</button>
     </div>
-    <div class="card"><h3><span class="dot"></span>Riwayat Dividen</h3>
+    <div class="card"><h3><span class="dot"></span>Riwayat Pendapatan Investasi</h3>
       <div class="field" style="margin-bottom:10px;"><label>Tahun</label><select id="dv-tahun"></select></div>
       <div id="dv-list"></div>
     </div>
@@ -2943,6 +2955,8 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
       <div class="field"><label style="display:flex; align-items:center; justify-content:space-between;"><span>Jenis Tagihan</span><span data-goto="kelola-kategori" data-kk="jenisTagihan" style="font-size:11.5px; font-weight:700; color:var(--primary); cursor:pointer;">Kelola Kategori</span></label><select id="tg-jenis"></select></div>
       <div class="field"><label style="display:flex; align-items:center; justify-content:space-between;"><span>Kategori Pengeluaran</span><span data-goto="kelola-kategori" data-kk="jenisPengeluaran" style="font-size:11.5px; font-weight:700; color:var(--primary); cursor:pointer;">Kelola Kategori</span></label><select id="tg-katpg"></select>
         <div class="hint" style="margin-top:4px;">Wajib dipilih (mis. Telepon untuk Kartu Pascabayar). Semua tagihan yang sudah dibayar dihitung sebagai pengeluaran di kategori ini untuk laporan dan evaluasi per periode. Saldo rekening tidak terpengaruh, tidak dihitung dua kali. Pilihan diingat per jenis tagihan.</div></div>
+      <div class="field" id="tg-sub-wrap" style="display:none;"><label style="display:flex; align-items:center; justify-content:space-between;"><span>Anak Kategori (opsional)</span><span data-goto="kelola-kategori" data-kk="subJenisPengeluaran" style="font-size:11.5px; font-weight:700; color:var(--primary); cursor:pointer;">Kelola</span></label>
+        <select id="tg-sub"><option value="">Tanpa rincian</option></select></div>
       <div class="field"><label>Rekening Pembayaran</label><select id="tg-metode"></select>
         <div style="font-size:11.5px; color:var(--text-2); margin-top:4px;">Dipakai saat tagihan ditandai "Lunas" (metode bayar pelunasan).</div>
       </div>
@@ -3847,6 +3861,11 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
           </select></div>
         </div>
       </div>
+      <div class="field" id="goal-merchant-wrap"><label>Merchant / Aplikasi (opsional)</label>
+        <div class="mp-scroll"><div class="merchant-picker" id="goal-merchant-picker"></div></div>
+        <input type="hidden" id="goal-merchant" value="">
+        <div class="mp-hint">Tempat kamu bakal beli. Tap untuk pilih, tap lagi untuk batal.</div>
+      </div>
       <div class="field"><label>Rekening Tujuan (Kantong Tabungan)</label><select id="goal-rekening-tujuan"></select>
         <div class="hint" style="margin-top:4px;">Uang setoran akan dipindah ke rekening/kantong ini, terpisah dari rekening asal potongannya.</div>
       </div>
@@ -4491,7 +4510,8 @@ html #view-dividen#view-dividen#view-dividen #dv-list .txn-row.v2{border-left:4p
     <div class="field" style="margin-bottom:8px;"><label>Jumlah dipindah (Rp)</label><input type="text" class="money-input" id="tt-pindah-jumlah" inputmode="numeric"><div class="meta" style="margin-top:4px; font-size:11px;">Isi lebih kecil dari total untuk membagi titipan ke beberapa rekening: bagian itu jadi titipan terpisah di rekening tujuan.</div></div>
     <label style="display:flex; gap:8px; align-items:flex-start; margin:0 0 8px; font-size:13px; line-height:1.4;"><input type="checkbox" id="tt-pindah-catat" style="margin-top:2px;"> <span>Saldo sudah pindah: catat juga sebagai <b>Transfer</b> (keterangan otomatis)</span></label>
     <div id="tt-pindah-tf-wrap" style="display:none; margin:0 0 12px;">
-      <div class="field" style="margin-bottom:0;"><label>Tanggal</label><input type="date" id="tt-pindah-tgl"></div>
+      <div class="field" style="margin-bottom:8px;"><label>Tanggal</label><input type="date" id="tt-pindah-tgl"></div>
+      <div class="field" style="margin-bottom:0;"><label>Biaya Admin (opsional)</label><input type="text" class="money-input" id="tt-pindah-biaya" placeholder="0" inputmode="numeric"><div class="meta" style="margin-top:4px; font-size:11px;">Dicatat sebagai pengeluaran Biaya Admin Transfer dari rekening asal, terpisah dari jumlah yang dipindah.</div></div>
     </div>
     <div id="tt-pindah-err" style="font-size:11.5px; color:var(--danger); min-height:16px; margin-bottom:6px;"></div>
     <div class="modal-actions">
@@ -5296,6 +5316,8 @@ var MERCHANT_ALLOWED = {
   bl: ["Shopee","TikTok Shop"],
   inv: ["Shopee","TikTok Shop"],
   ab: ["Shopee","TikTok Shop"],
+  goal: ["Shopee","TikTok Shop"],
+  ge: ["Shopee","TikTok Shop"],
   tg: ["My XL","BIMA Tri","PLN","PDAM"]
 };
 /* PLN dan PDAM khusus form Tagihan, tidak ikut muncul di daftar merchant umum Pengeluaran. Nama tetap dikenali untuk logo di riwayat. */
@@ -6576,6 +6598,8 @@ function applyDataDefaultsCore(){
     if(!DATA[k]) DATA[k] = [];
   });
   DATA.titipan.forEach(function(t){ if(t && !t.id) t.id = genId('tt'); });
+  /* Jam transaksi: catatan lama (sebelum fitur ini) ditandai jam '' (tidak diketahui); catatan baru otomatis dapat jam saat disimpan */
+  if(!DATA.jamAktif){ DATA.jamAktif = Date.now(); ['pemasukan','pengeluaran','transfer'].forEach(function(a){ (DATA[a]||[]).forEach(function(r){ if(r && r.jam===undefined) r.jam = ''; }); }); }
   if(!DATA.rekon || Array.isArray(DATA.rekon)) DATA.rekon = {};
   if(!DATA.tutupBuku || Array.isArray(DATA.tutupBuku)) DATA.tutupBuku = {};
   if(!DATA.proyeksiAkun || Array.isArray(DATA.proyeksiAkun)) DATA.proyeksiAkun = {};
@@ -6645,6 +6669,7 @@ function applyDataDefaultsCore(){
 }
 var _saveDataTimer = null;
 function saveData(){
+  if(DATA && DATA.jamAktif){ var _jm = jamNowHM(); ['pemasukan','pengeluaran','transfer'].forEach(function(a){ (DATA[a]||[]).forEach(function(r){ if(r && r.jam===undefined) r.jam = _jm; }); }); }
   try{ ttSinkronJejakPiutang(); }catch(e){ console.error(e); }
   try{ ttSinkronBagiHasil(); }catch(e){ console.error(e); }
   if(!CURRENT_USER) return;
@@ -6710,7 +6735,7 @@ function csvEscape(v){
 }
 /* Judul/label kolom CSV mengikuti bahasa aplikasi. Hanya sel yang PERSIS sama dengan label bawaan yang diganti,
    isi data user (nama, keterangan, merchant, dst.) tidak pernah diterjemahkan. */
-var CSV_EN_LABEL = {"Laporan Keuangan Tumbuh Kaya": "Tumbuh Kaya Financial Report", "Periode": "Period", "Dicetak": "Printed", "RINGKASAN": "SUMMARY", "Kategori": "Category", "Nominal (Rp)": "Amount (Rp)", "Total Pemasukan": "Total Income", "Total Pengeluaran": "Total Expenses", "Total Belanja": "Total Shopping", "Total Tagihan": "Total Bills", "Selisih Bersih": "Net Difference", "PEMASUKAN PER SUMBER": "INCOME BY SOURCE", "Sumber": "Source", "PENGHASILAN PASIF (DIVIDEN SAHAM) - sudah termasuk di Total Pemasukan": "PASSIVE INCOME (STOCK DIVIDENDS) - already included in Total Income", "Kode Saham": "Stock Code", "Jumlah Catatan": "Number of Records", "Bruto (Rp)": "Gross (Rp)", "Pajak (Rp)": "Tax (Rp)", "Neto (Rp)": "Net (Rp)", "PEMASUKAN PER AKUN (COA)": "INCOME BY ACCOUNT (COA)", "Kode Akun": "Account Code", "Nama Akun": "Account Name", "Golongan": "Class", "Pendapatan": "Revenue", "Total Pendapatan": "Total Revenue", "PENGELUARAN PER AKUN (COA)": "EXPENSES BY ACCOUNT (COA)", "Total Beban Operasional (termasuk pemakaian stok)": "Total Operating Expenses (including stock usage)", "  di antaranya Pemakaian Stok": "  of which Stock Usage", "Total Pembelian Aset": "Total Asset Purchases", "Total Pembelian Persediaan": "Total Inventory Purchases", "Surplus Operasional (Pemasukan - Beban)": "Operating Surplus (Income - Expenses)", "PENGELUARAN PER JENIS": "EXPENSES BY TYPE", "Jenis": "Type", "BELANJA PER ITEM": "SHOPPING BY ITEM", "TAGIHAN PER JENIS": "BILLS BY TYPE", "PRODUK INVESTASI": "INVESTMENT PRODUCTS", "Total Pembelian": "Total Purchases", "Total Penjualan": "Total Sales", "Rekening": "Account", "Saldo (Rp)": "Balance (Rp)", "Total Saldo": "Total Balance", "Piutang Berjalan": "Active Receivables", "Hutang Belum Lunas": "Unpaid Debts", "Dana Titipan Aktif": "Active Held Funds", "Komponen": "Component", "Akhir periode": "End of period", "Perubahan": "Change", "Saldo rekening & investasi (modal)": "Account balances & investments (principal)", "Piutang berjalan": "Active receivables", "Inventaris (nilai wajar)": "Inventory (fair value)", "Aset biologis (estimasi)": "Biological assets (estimate)", "Total Aset": "Total Assets", "Hutang & tagihan": "Debts & bills", "Dana titipan": "Held funds", "Total Kewajiban": "Total Liabilities", "Kekayaan Bersih": "Net Worth", "STOK BARANG & INVENTARIS": "STOCK ITEMS & INVENTORY", "Nilai stok saat ini (FIFO)": "Current stock value (FIFO)", "Pemakaian stok periode (HPP)": "Stock usage in period (COGS)", "Pembelian stok periode": "Stock purchases in period", "Barang habis": "Items out of stock", "Barang menipis": "Items running low", "Perlu dibeli (perkiraan)": "To buy (estimate)", "Jumlah": "Quantity", "Satuan": "Unit", "Estimasi (Rp)": "Estimate (Rp)", "Estimasi total belanja": "Estimated total shopping", "Inventaris aktif per kategori": "Active inventory by category", "Barang": "Items", "Harga beli (Rp)": "Purchase price (Rp)", "Aset biologis aktif": "Active biological assets", "Tanggal": "Date", "Orang": "Person", "Jumlah untuk Orang (Rp)": "Amount for Person (Rp)", "Total Transaksi (Rp)": "Transaction Total (Rp)", "Merchant": "Merchant", "Keterangan": "Notes", "Jumlah (Rp)": "Amount (Rp)", "Untuk": "For", "Catatan": "Remarks", "Arah": "Direction", "Masuk": "In", "Keluar": "Out", "Netral": "Neutral", "No. Inventaris": "Inventory No.", "Nama Aset": "Asset Name", "Tahun Perolehan": "Year Acquired", "Kondisi": "Condition", "Lokasi": "Location", "Rincian": "Details", "Link Detail (isi QR)": "Detail Link (QR content)", "Gambar QR (rumus IMAGE)": "QR Image (IMAGE formula)", "Harga Beli (Rp)": "Purchase Price (Rp)", "Penyusutan/Tahun (%)": "Depreciation/Year (%)", "Estimasi Harga Wajar Sekarang (Rp)": "Current Estimated Fair Value (Rp)", "Tempat Beli": "Purchased At", "Tanggal Dicatat": "Date Recorded", "Tanggal Jual/Keluar": "Sold/Removed Date", "Alasan Keluar": "Reason for Removal", "Harga Jual (Rp)": "Sale Price (Rp)", "Untung/Rugi Jual (Rp)": "Sale Profit/Loss (Rp)", "Keterangan Keluar": "Removal Notes", "Hasil Jual Sisa Rusak (Rp)": "Salvage Sale Proceeds (Rp)", "Terjual": "Sold", "Dikeluarkan": "Removed", "Aktif": "Active", "=== DAFTAR ASET BIOLOGIS ===": "=== BIOLOGICAL ASSETS LIST ===", "Spesies": "Species", "Tanggal Perolehan": "Date Acquired", "Modal Awal (Rp)": "Initial Capital (Rp)", "Estimasi Nilai Wajar Saat Ini (Rp)": "Current Estimated Fair Value (Rp)", "Tanggal Keluar": "Date Removed", "Qty": "Qty", "Musim Dari": "Season From", "Musim Sampai": "Season Until", "=== RIWAYAT PANEN / PRODUKSI ===": "=== HARVEST / PRODUCTION HISTORY ===", "Jenis Hasil": "Output Type", "Nilai/Estimasi (Rp)": "Value/Estimate (Rp)", "Rekening Penerima": "Receiving Account", "Jumlah Fisik": "Physical Quantity", "=== STOK SAAT INI ===": "=== CURRENT STOCK ===", "Nama Barang": "Item Name", "Stok": "Stock", "Nilai Stok FIFO (Rp)": "FIFO Stock Value (Rp)", "=== RIWAYAT DIKELUARKAN ===": "=== ISSUE HISTORY ===", "Alasan": "Reason", "HPP FIFO (Rp)": "FIFO COGS (Rp)"};
+var CSV_EN_LABEL = {"Laporan Keuangan Tumbuh Kaya": "Tumbuh Kaya Financial Report", "Periode": "Period", "Dicetak": "Printed", "RINGKASAN": "SUMMARY", "Kategori": "Category", "Anak Kategori": "Sub-category", "Nominal (Rp)": "Amount (Rp)", "Total Pemasukan": "Total Income", "Total Pengeluaran": "Total Expenses", "Total Belanja": "Total Shopping", "Total Tagihan": "Total Bills", "Selisih Bersih": "Net Difference", "PEMASUKAN PER SUMBER": "INCOME BY SOURCE", "Sumber": "Source", "PENDAPATAN INVESTASI (DIVIDEN & BUNGA) - sudah termasuk di Total Pemasukan": "INVESTMENT INCOME (DIVIDENDS & INTEREST) - already included in Total Income", "Kode Saham": "Stock Code", "Jumlah Catatan": "Number of Records", "Bruto (Rp)": "Gross (Rp)", "Pajak (Rp)": "Tax (Rp)", "Neto (Rp)": "Net (Rp)", "PEMASUKAN PER AKUN (COA)": "INCOME BY ACCOUNT (COA)", "Kode Akun": "Account Code", "Nama Akun": "Account Name", "Golongan": "Class", "Pendapatan": "Revenue", "Total Pendapatan": "Total Revenue", "PENGELUARAN PER AKUN (COA)": "EXPENSES BY ACCOUNT (COA)", "Total Beban Operasional (termasuk pemakaian stok)": "Total Operating Expenses (including stock usage)", "  di antaranya Pemakaian Stok": "  of which Stock Usage", "Total Pembelian Aset": "Total Asset Purchases", "Total Pembelian Persediaan": "Total Inventory Purchases", "Surplus Operasional (Pemasukan - Beban)": "Operating Surplus (Income - Expenses)", "PENGELUARAN PER JENIS": "EXPENSES BY TYPE", "Jenis": "Type", "BELANJA PER ITEM": "SHOPPING BY ITEM", "TAGIHAN PER JENIS": "BILLS BY TYPE", "PRODUK INVESTASI": "INVESTMENT PRODUCTS", "Total Pembelian": "Total Purchases", "Total Penjualan": "Total Sales", "Rekening": "Account", "Saldo (Rp)": "Balance (Rp)", "Total Saldo": "Total Balance", "Piutang Berjalan": "Active Receivables", "Hutang Belum Lunas": "Unpaid Debts", "Dana Titipan Aktif": "Active Held Funds", "Komponen": "Component", "Akhir periode": "End of period", "Perubahan": "Change", "Saldo rekening & investasi (modal)": "Account balances & investments (principal)", "Piutang berjalan": "Active receivables", "Inventaris (nilai wajar)": "Inventory (fair value)", "Aset biologis (estimasi)": "Biological assets (estimate)", "Total Aset": "Total Assets", "Hutang & tagihan": "Debts & bills", "Dana titipan": "Held funds", "Total Kewajiban": "Total Liabilities", "Kekayaan Bersih": "Net Worth", "STOK BARANG & INVENTARIS": "STOCK ITEMS & INVENTORY", "Nilai stok saat ini (FIFO)": "Current stock value (FIFO)", "Pemakaian stok periode (HPP)": "Stock usage in period (COGS)", "Pembelian stok periode": "Stock purchases in period", "Barang habis": "Items out of stock", "Barang menipis": "Items running low", "Perlu dibeli (perkiraan)": "To buy (estimate)", "Jumlah": "Quantity", "Satuan": "Unit", "Estimasi (Rp)": "Estimate (Rp)", "Estimasi total belanja": "Estimated total shopping", "Inventaris aktif per kategori": "Active inventory by category", "Barang": "Items", "Harga beli (Rp)": "Purchase price (Rp)", "Aset biologis aktif": "Active biological assets", "Tanggal": "Date", "Orang": "Person", "Jumlah untuk Orang (Rp)": "Amount for Person (Rp)", "Total Transaksi (Rp)": "Transaction Total (Rp)", "Merchant": "Merchant", "Keterangan": "Notes", "Jumlah (Rp)": "Amount (Rp)", "Untuk": "For", "Catatan": "Remarks", "Arah": "Direction", "Masuk": "In", "Keluar": "Out", "Netral": "Neutral", "No. Inventaris": "Inventory No.", "Nama Aset": "Asset Name", "Tahun Perolehan": "Year Acquired", "Kondisi": "Condition", "Lokasi": "Location", "Rincian": "Details", "Link Detail (isi QR)": "Detail Link (QR content)", "Gambar QR (rumus IMAGE)": "QR Image (IMAGE formula)", "Harga Beli (Rp)": "Purchase Price (Rp)", "Penyusutan/Tahun (%)": "Depreciation/Year (%)", "Estimasi Harga Wajar Sekarang (Rp)": "Current Estimated Fair Value (Rp)", "Tempat Beli": "Purchased At", "Tanggal Dicatat": "Date Recorded", "Tanggal Jual/Keluar": "Sold/Removed Date", "Alasan Keluar": "Reason for Removal", "Harga Jual (Rp)": "Sale Price (Rp)", "Untung/Rugi Jual (Rp)": "Sale Profit/Loss (Rp)", "Keterangan Keluar": "Removal Notes", "Hasil Jual Sisa Rusak (Rp)": "Salvage Sale Proceeds (Rp)", "Terjual": "Sold", "Dikeluarkan": "Removed", "Aktif": "Active", "=== DAFTAR ASET BIOLOGIS ===": "=== BIOLOGICAL ASSETS LIST ===", "Spesies": "Species", "Tanggal Perolehan": "Date Acquired", "Modal Awal (Rp)": "Initial Capital (Rp)", "Estimasi Nilai Wajar Saat Ini (Rp)": "Current Estimated Fair Value (Rp)", "Tanggal Keluar": "Date Removed", "Qty": "Qty", "Musim Dari": "Season From", "Musim Sampai": "Season Until", "=== RIWAYAT PANEN / PRODUKSI ===": "=== HARVEST / PRODUCTION HISTORY ===", "Jenis Hasil": "Output Type", "Nilai/Estimasi (Rp)": "Value/Estimate (Rp)", "Rekening Penerima": "Receiving Account", "Jumlah Fisik": "Physical Quantity", "=== STOK SAAT INI ===": "=== CURRENT STOCK ===", "Nama Barang": "Item Name", "Stok": "Stock", "Nilai Stok FIFO (Rp)": "FIFO Stock Value (Rp)", "=== RIWAYAT DIKELUARKAN ===": "=== ISSUE HISTORY ===", "Alasan": "Reason", "HPP FIFO (Rp)": "FIFO COGS (Rp)"};
 var CSV_EN_PAT = [["^SALDO PER REKENING \\(per (.+)\\)$", "BALANCE PER ACCOUNT (as of $1)"], ["^PIUTANG & HUTANG \\(posisi per (.+)\\)$", "RECEIVABLES & DEBTS (position as of $1)"], ["^KEKAYAAN BERSIH / NET WORTH \\(per (.+)\\)$", "NET WORTH (as of $1)"], ["^Awal periode \\((.+)\\)$", "Start of period ($1)"], ["^Nilai wajar inventaris \\(per (.+)\\)$", "Inventory fair value (as of $1)"], ["^(\\d.+) s/d (\\d.+)$", "$1 to $2"]];
 function csvLabelEN(c){
   if(typeof c!=='string' || !c) return c;
@@ -8190,6 +8215,7 @@ function fillSelect(id, arr){
   var html = '';
   for(var i=0;i<arr.length;i++){ html += '<option value="'+selEsc(arr[i])+'">'+selEsc(arr[i])+'</option>'; }
   el.innerHTML = html;
+  if(id==='pg-jenis'){ try{ onJenisChange(); }catch(e){} }
 }
 function fillSelectWithBlank(id, arr, blankLabel){
   var el = document.getElementById(id);
@@ -8483,7 +8509,7 @@ function terikatSumber(type, item){
 function keepLinks(old, rec){
   if(!old || !rec) return rec;
   Object.keys(old).forEach(function(k){
-    if(/^link/.test(k) || k==='recId' || k==='recDue' || k==='ipoId' || k==='splitId' || k==='splitBillId' || k==='pid'){
+    if(/^link/.test(k) || k==='jam' || k==='recId' || k==='recDue' || k==='ipoId' || k==='splitId' || k==='splitBillId' || k==='pid'){
       if(rec[k]===undefined) rec[k] = old[k];
     }
   });
@@ -8551,7 +8577,17 @@ function recalcValas(prefix){
 /* ============ SPLIT PENGELUARAN (bagi 1 transaksi ke beberapa kategori) ============ */
 var pgSplitMode = false;
 var pgSplitCounter = 0;
-function pgAddSplitRow(jenis, jumlah, ket, metode){
+function pgSplitSubFill(row, cur){
+  var jSel = row.querySelector('.split-jenis'), sSel = row.querySelector('.split-sub'), wrap = row.querySelector('.split-sub-wrap');
+  if(!jSel || !sSel) return;
+  var kids = subList(jSel.value).slice();
+  if(cur === undefined) cur = sSel.value;
+  if(cur && kids.indexOf(cur)===-1) cur = '';
+  sSel.innerHTML = '<option value="">'+L('Tanpa rincian','No detail')+'</option>'+kids.map(function(k){ return '<option value="'+escapeHtml(k)+'">'+escapeHtml(k)+'</option>'; }).join('');
+  sSel.value = cur || '';
+  if(wrap) wrap.style.display = kids.length ? '' : 'none';
+}
+function pgAddSplitRow(jenis, jumlah, ket, metode, sub){
   var container = document.getElementById('pg-split-rows');
   var metodeDef = metode || (document.getElementById('pg-metode')||{}).value || '';
   var metodeOpts = ACCOUNTS.map(function(a){ return '<option value="'+escapeHtml(a)+'"'+(a===metodeDef?' selected':'')+'>'+escapeHtml(accountOptionLabel(a))+'</option>'; }).join('');
@@ -8564,9 +8600,12 @@ function pgAddSplitRow(jenis, jumlah, ket, metode){
   row.innerHTML = '<div style="display:flex; gap:8px; align-items:center;"><select class="split-jenis" style="flex:1.4;">'+opts+'</select>'+
     '<input type="text" class="money-input split-jumlah" placeholder="0" inputmode="numeric" value="'+(jumlah?formatMoneyValue(jumlah):'')+'" style="flex:1;">'+
     '<span class="icon-btn del pg-split-remove" title="Hapus baris">'+ICONS_INLINE_DEL+'</span></div>'+
+    '<div class="split-sub-wrap" style="margin-top:8px; display:none;"><label style="display:block; font-size:12px; color:var(--text-2); margin-bottom:4px;">'+L('Anak kategori (opsional)','Sub-category (optional)')+'</label><select class="split-sub" style="width:100%;"></select></div>'+
     '<input type="text" class="split-ket" maxlength="100" placeholder="'+L('Keterangan kategori ini (opsional)','Note for this category (optional)')+'" value="'+escapeHtml(ket||'')+'" style="margin-top:8px; width:100%;">'+
     '<div style="margin-top:8px;"><label style="display:block; font-size:12px; color:var(--text-2); margin-bottom:4px;">'+L('Metode pembayaran kategori ini','Payment method for this category')+'</label><select class="split-metode" style="width:100%;">'+metodeOpts+'</select></div>';
   container.appendChild(row);
+  pgSplitSubFill(row, sub||'');
+  row.querySelector('.split-jenis').addEventListener('change', function(){ pgSplitSubFill(row); });
   pgUpdateSplitTotal();
 }
 function pgRemoveSplitRow(el){
@@ -8595,6 +8634,9 @@ function pgSetSplitMode(on){
   var pmw = document.getElementById('pg-metode-wrap'); if(pmw) pmw.style.display = on ? 'none' : '';
   var psf = document.getElementById('pg-paysplit-field'); if(psf) psf.style.display = on ? 'none' : '';
   document.getElementById('pg-jenis-wrap').style.display = on ? 'none' : '';
+  /* Mode split kategori: anak kategori dipilih per baris, jadi pilihan anak kategori umum disembunyikan */
+  if(on){ var psw = document.getElementById('pg-sub-wrap'); if(psw) psw.style.display = 'none'; }
+  else { try{ onJenisChange(); }catch(e){} }
   document.getElementById('pg-jumlah-wrap').style.display = on ? 'none' : '';
   document.getElementById('pg-split-wrap').style.display = on ? '' : 'none';
   /* Mode split: tiap kategori punya keterangan sendiri, jadi keterangan umum disembunyikan */
@@ -9151,7 +9193,7 @@ function initForms(){
 
   onSumberChange(); onJenisChange(); onItemChange(); onRecurringTipeChange();
   applyGotoIconColors();
-  ['pg','bl','inv','ab','tg'].forEach(renderMerchantPicker);
+  ['pg','bl','inv','ab','tg','goal'].forEach(renderMerchantPicker);
   attachMoneyFormatting();
 }
 function onSumberChange(){
@@ -9166,7 +9208,7 @@ function onJenisChange(){
     var kids = subList(j), cur = se.value;
     se.innerHTML = '<option value="">'+L('Tanpa rincian','No detail')+'</option>'+kids.map(function(k){ return '<option value="'+escapeHtml(k)+'">'+escapeHtml(k)+'</option>'; }).join('');
     se.value = kids.indexOf(cur)>-1 ? cur : '';
-    sw.style.display = kids.length ? '' : 'none';
+    sw.style.display = (kids.length && !pgSplitMode) ? '' : 'none';
   }
 }
 function onItemChange(){
@@ -9507,6 +9549,7 @@ function bukaPindahTitipan(i){
   document.getElementById('tt-pindah-tf-wrap').style.display = 'none';
   document.getElementById('tt-pindah-jumlah').value = formatMoneyValue(ttCashPiece(t));
   document.getElementById('tt-pindah-tgl').value = todayISO();
+  document.getElementById('tt-pindah-biaya').value = '';
   document.getElementById('tt-pindah-modal-overlay').classList.add('show');
 }
 function tutupPindahTitipan(){
@@ -9550,7 +9593,9 @@ function simpanPindahTitipan(){
   var tgl = document.getElementById('tt-pindah-tgl').value || todayISO();
   if(!jml || jml<=0){ document.getElementById('tt-pindah-err').textContent = 'Isi jumlah yang dipindah'; return; }
   if(jml > cashT + 0.5){ document.getElementById('tt-pindah-err').textContent = 'Jumlah melebihi dana titipan ('+fmt(cashT)+')'; return; }
-  var rec = {id:genId('tf'), tanggal:tgl, dari:dari, ke:ke, jumlah:jml, biaya:0, ket:'Otomatis pindah rekening dana titipan'};
+  var biayaT = parseMoneyValue(document.getElementById('tt-pindah-biaya').value) || 0;
+  if(biayaT < 0){ document.getElementById('tt-pindah-err').textContent = 'Biaya admin tidak boleh negatif'; return; }
+  var rec = {id:genId('tf'), tanggal:tgl, dari:dari, ke:ke, jumlah:jml, biaya:biayaT, ket:'Otomatis pindah rekening dana titipan'};
   if(jml < cashT - 0.5){
     var klon = JSON.parse(JSON.stringify(t)); klon.id = genId('tt'); klon.jumlah = jml; klon.splitDari = t.id; delete klon.pid; delete klon.tanggalKembali;
     t.jumlah = t.jumlah - jml;
@@ -9563,10 +9608,11 @@ function simpanPindahTitipan(){
     pindahLokasiTitipan(t, ke, {via:'Transfer', tfId:rec.id, tgl:tgl});
   }
   DATA.transfer.push(rec);
+  if(biayaT>0) DATA.pengeluaran.push({tanggal:tgl, metode:dari, untuk:'Transfer', jenis:'Biaya Admin Transfer', jumlah:biayaT, ket:'Biaya admin transfer '+dari+' → '+ke, linkId:rec.id, linkKind:'fee'});
   saveData(); tutupPindahTitipan();
   try{ renderTransferList(); renderPengeluaranList(); }catch(e){}
   renderTitipanList(); try{ renderDashboard && renderDashboard(); }catch(e){}
-  toast('Transfer '+fmt(jml)+' '+accountOptionLabel(dari)+' → '+accountOptionLabel(ke)+' tercatat');
+  toast('Transfer '+fmt(jml)+' '+accountOptionLabel(dari)+' → '+accountOptionLabel(ke)+' tercatat'+(biayaT>0 ? ' + Biaya admin '+fmt(biayaT) : ''));
 }
 document.addEventListener('click', function(e){
   var b = e.target.closest ? e.target.closest('[data-tt-pindah]') : null;
@@ -10000,6 +10046,7 @@ function submitPengeluaran(){
 
   if(pgPaySplitMode){
     var jenisPay = document.getElementById('pg-jenis').value;
+    var subPay = (document.getElementById('pg-sub')||{}).value || '';
     var accSum = {}, accOrder = [];
     document.querySelectorAll('#pg-paysplit-rows .paysplit-row').forEach(function(row){
       var a = row.querySelector('.paysplit-acc').value;
@@ -10023,6 +10070,7 @@ function submitPengeluaran(){
       var pOrang = pgBarengForItem(bareng.orang, accSum[a], bareng.total);
       if(pOrang.length) pRec.untukOrang = pOrang;
       if(merchantPg && !isBiayaAdminJenis(jenisPay)) pRec.merchant = merchantPg;
+      if(subPay) pRec.sub = subPay;
       DATA.pengeluaran.push(pRec);
     });
     if(editState.type==='pengeluaran'){ finishEdit('pengeluaran','Pengeluaran split metode bayar diperbarui'); }
@@ -10035,7 +10083,8 @@ function submitPengeluaran(){
       var jml = parseMoneyValue(row.querySelector('.split-jumlah').value);
       var kRow = (row.querySelector('.split-ket')||{value:''}).value.trim();
       var mRow = (row.querySelector('.split-metode')||{value:metode}).value || metode;
-      if(jml>0) items.push({jenis:jenis, jumlah:jml, ket:kRow, metode:mRow});
+      var sRow = (row.querySelector('.split-sub')||{value:''}).value || '';
+      if(jml>0) items.push({jenis:jenis, jumlah:jml, ket:kRow, metode:mRow, sub:sRow});
     });
     if(items.length===0){ toast('Isi jumlah di minimal 1 kategori split'); return; }
     /* Cek batas saldo per rekening (jumlah semua kategori yang dibayar dari rekening yang sama digabung) */
@@ -10057,6 +10106,7 @@ function submitPengeluaran(){
       var splitOrang = pgBarengForItem(bareng.orang, it.jumlah, bareng.total);
       if(splitOrang.length) splitRec.untukOrang = splitOrang;
       if(merchantPg && !isBiayaAdminJenis(it.jenis)) splitRec.merchant = merchantPg;
+      if(it.sub) splitRec.sub = it.sub;
       DATA.pengeluaran.push(splitRec);
     });
     if(editState.type==='pengeluaran'){ finishEdit('pengeluaran','Pengeluaran split diperbarui'); }
@@ -11403,8 +11453,21 @@ function tgFillKatPg(cur){
   }
   el.innerHTML = '<option value="">\u2014 Pilih kategori pengeluaran \u2014</option>'+list.map(function(j){ return '<option value="'+escapeHtml(j)+'"'+(j===v?' selected':'')+'>'+escapeHtml(j)+'</option>'; }).join('');
   el.value = v;
+  try{ tgFillSub(''); }catch(e){}
 }
 document.addEventListener('change', function(e){ if(e.target && e.target.id==='tg-jenis'){ try{ tgFillKatPg(''); }catch(err){} } });
+/* Anak kategori untuk tagihan: ikut Kategori Pengeluaran yang dipilih (DATA.subJenis) */
+function tgFillSub(cur){
+  var se = document.getElementById('tg-sub'), sw = document.getElementById('tg-sub-wrap'), kp = document.getElementById('tg-katpg');
+  if(!se || !sw) return;
+  var kids = subList(kp ? kp.value : '').slice();
+  if(cur === undefined) cur = se.value;
+  if(cur && kids.indexOf(cur)===-1) kids.push(cur);
+  se.innerHTML = '<option value="">'+L('Tanpa rincian','No detail')+'</option>'+kids.map(function(k){ return '<option value="'+escapeHtml(k)+'">'+escapeHtml(k)+'</option>'; }).join('');
+  se.value = cur || '';
+  sw.style.display = kids.length ? '' : 'none';
+}
+document.addEventListener('change', function(e){ if(e.target && (e.target.id==='tg-katpg' || e.target.id==='tg-jenis')){ try{ tgFillSub(''); }catch(err){} } });
 function submitTagihan(){
   var totalTagihan = parseMoneyValue(document.getElementById('tg-jumlah').value);
   if(!totalTagihan || totalTagihan<=0){ toast('Isi jumlah dulu'); return; }
@@ -11436,7 +11499,7 @@ function submitTagihan(){
   DATA.tagihanKatMap[jenis] = katPgTg;
   var record = {id: id, tanggal:tanggal,
     jenis:jenis, metode:metode,
-    jumlah:jumlahUntukRecord, status:status, katPg:katPgTg,
+    jumlah:jumlahUntukRecord, status:status, katPg:katPgTg, subPg:((document.getElementById('tg-sub')||{}).value || undefined),
     jatuhTempo:document.getElementById('tg-jatuh-tempo').value, ket:ket,
     cicilanBulanan:parseMoneyValue(document.getElementById('tg-cicilan-bln').value)||0, tglCicilan:parseInt(document.getElementById('tg-cicilan-tgl').value,10)||0,
     isSplit: tgSplitEnabled, totalAsli: tgSplitEnabled ? totalTagihan : undefined,
@@ -12169,7 +12232,7 @@ function dvPasifHtml(start, end){
   var st = dvPasifStats(start, end);
   if(!st.n) return '';
   var maxV = Math.max.apply(null, st.arr.map(function(a){ return a.neto; }).concat([1]));
-  var h = '<table class="pr-grp"><thead><tr><th style="width:30%;"><i class="pr-sw" style="background:#7A5AF8;"></i>Penghasilan Pasif (Dividen)</th><th>Porsi</th><th class="num">Bruto</th><th class="num">Pajak</th><th class="num">Neto</th></tr></thead><tbody>';
+  var h = '<table class="pr-grp"><thead><tr><th style="width:30%;"><i class="pr-sw" style="background:#7A5AF8;"></i>Pendapatan Investasi (Dividen & Bunga)</th><th>Porsi</th><th class="num">Bruto</th><th class="num">Pajak</th><th class="num">Neto</th></tr></thead><tbody>';
   st.arr.forEach(function(a){
     var pct = st.neto>0 ? a.neto/st.neto*100 : 0;
     h += '<tr><td>'+escapeHtml(a.k)+' ('+a.n+'x)</td><td><div class="pr-mini"><span style="width:'+Math.min(a.neto/maxV*100,100)+'%; background:#7A5AF8;"></span></div><em>'+prPctTxt(a.neto, st.neto)+'</em></td><td class="num">'+fmt(a.bruto)+'</td><td class="num">'+fmt(a.pajak)+'</td><td class="num">'+fmt(a.neto)+'</td></tr>';
@@ -12787,9 +12850,9 @@ function renderWidgetQuick(){
 /* ============ GABUNGAN SEMUA TRANSAKSI (dipakai Dashboard & Riwayat) ============ */
 function buildAllTransactions(){
   var all = [];
-  DATA.transfer.forEach(function(x,i){ all.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Transfer', label:accountOptionLabel(x.dari)+' → '+accountOptionLabel(x.ke), sign:0, type:'transfer', index:i, ket:x.ket||''}); });
-  DATA.pemasukan.forEach(function(x,i){ all.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Masuk', label:x.sumber+' • '+accountOptionLabel(x.metode), sign:1, type:'pemasukan', index:i, currency:x.currency, jumlahAsli:x.jumlahAsli, ket:x.ket||''}); });
-  DATA.pengeluaran.forEach(function(x,i){ all.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Keluar', label:(x.merchant && !isBiayaAdminJenis(x.jenis)?merchantCanon(x.merchant)+' • ':'')+x.jenis+' • '+accountOptionLabel(x.metode), sign:-1, type:'pengeluaran', index:i, jenis:x.jenis, sub:x.sub, merchant:(isBiayaAdminJenis(x.jenis)?'':merchantCanon(x.merchant)), currency:x.currency, jumlahAsli:x.jumlahAsli, splitId:x.splitId, splitBayar:x.splitBayar, ket:x.ket||''}); });
+  DATA.transfer.forEach(function(x,i){ all.push({tanggal:x.tanggal, jam:x.jam, jumlah:x.jumlah, tipe:'Transfer', label:accountOptionLabel(x.dari)+' → '+accountOptionLabel(x.ke), sign:0, type:'transfer', index:i, ket:x.ket||''}); });
+  DATA.pemasukan.forEach(function(x,i){ all.push({tanggal:x.tanggal, jam:x.jam, jumlah:x.jumlah, tipe:'Masuk', label:x.sumber+' • '+accountOptionLabel(x.metode), sign:1, type:'pemasukan', index:i, currency:x.currency, jumlahAsli:x.jumlahAsli, ket:x.ket||''}); });
+  DATA.pengeluaran.forEach(function(x,i){ all.push({tanggal:x.tanggal, jam:x.jam, jumlah:x.jumlah, tipe:'Keluar', label:(x.merchant && !isBiayaAdminJenis(x.jenis)?merchantCanon(x.merchant)+' • ':'')+x.jenis+(String(x.sub||'').trim()?((x.merchant && !isBiayaAdminJenis(x.jenis))?' › ':' • ')+String(x.sub).trim():'')+' • '+accountOptionLabel(x.metode), sign:-1, type:'pengeluaran', index:i, jenis:x.jenis, sub:x.sub, merchant:(isBiayaAdminJenis(x.jenis)?'':merchantCanon(x.merchant)), currency:x.currency, jumlahAsli:x.jumlahAsli, splitId:x.splitId, splitBayar:x.splitBayar, ket:x.ket||''}); });
   DATA.piutang.forEach(function(x,i){ all.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Piutang', label:(x.nama||'-')+' • '+accountOptionLabel(x.metode), sign:-1, type:'piutang', index:i, ket:x.ket||''}); });
   DATA.hutang.forEach(function(x,i){ all.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Hutang', label:(x.untuk||'-')+' • '+accountOptionLabel(x.metode), sign:(x.tanpaSaldo ? 0 : 1), type:'hutang', index:i, ket:x.ket||''}); });
   DATA.piutang.forEach(function(x,i){ cicilanOf(x).forEach(function(c){ all.push({tanggal:c.tanggal, jumlah:c.jumlah, tipe:'Cicilan Piutang', label:(x.nama||'-')+' • '+accountOptionLabel(c.metode||x.metode), sign:1, type:'piutang', index:i, ket:c.ket||''}); }); });
@@ -12830,13 +12893,13 @@ function renderTxnRows(list, hideDate){
     var sign = t.nonKas ? '' : (t.sign>0 ? '+' : (t.sign<0 ? '-' : ''));
     var parts = String(t.label||'').split(' • ');
     var title = parts.shift() || t.tipe;
-    var sub = (hideDate ? [] : [fmtTglIndo(t.tanggal)]).concat(parts);
+    var sub = (hideDate ? [] : [fmtTglIndo(t.tanggal)+jamTxt(t)]).concat(parts);
     /* Transfer: label-nya "Rekening A → Rekening B" tanpa pemisah " • ", jadi dulu seluruhnya jadi judul (kepotong) dan baris keterangan kosong.
        Sekarang judul dipendekkan (tanpa nama pemilik), nama lengkap + catatan masuk ke baris keterangan. */
     if(t.type==='transfer' && title.indexOf(' → ')>-1){
       var tf = title.split(' → ');
       var pendek = function(x){ return String(x).replace(/\s*\([^)]*\)/g,'').trim(); };
-      sub = (hideDate ? [] : [fmtTglIndo(t.tanggal)]).concat([title]);
+      sub = (hideDate ? [] : [fmtTglIndo(t.tanggal)+jamTxt(t)]).concat([title]);
       title = pendek(tf[0])+' → '+pendek(tf[1]);
     }
     var noteTxt = String(t.note!==undefined ? t.note : (t.ket||'')).trim();
@@ -12890,6 +12953,7 @@ function buildStrukData(type, index){
     case 'pengeluaran':
       if(rec.merchant) rows.push({l:'Merchant', v:merchantCanon(rec.merchant)});
       rows.push({l:'Kategori', v:rec.jenis||'-'});
+      if(String(rec.sub||'').trim()) rows.push({l:'Anak Kategori', v:String(rec.sub).trim()});
       rows.push({l:'Metode', v:rec.metode?accountOptionLabel(rec.metode):'-'});
       if(rec.untuk) rows.push({l:'Untuk', v:rec.untuk});
       if(rec.currency && rec.currency!=='IDR') rows.push({l:'Nominal Asli', v:rec.currency+' '+fmtNum(rec.jumlahAsli)});
@@ -12955,6 +13019,7 @@ function buildStrukData(type, index){
     case 'tagihan':
       if(rec.merchant) rows.push({l:'Merchant', v:merchantCanon(rec.merchant)});
       rows.push({l:'Jenis', v:rec.jenis||'-'});
+      (function(){ var kp = tgKatPgOf(rec); if(kp) rows.push({l:'Kategori', v:kp}); if(String(rec.subPg||'').trim()) rows.push({l:'Anak Kategori', v:String(rec.subPg).trim()}); })();
       rows.push({l:'Metode', v:rec.metode?accountOptionLabel(rec.metode):'-'});
       rows.push({l:'Status', v:rec.status||'-'});
       if(rec.jatuhTempo) rows.push({l:'Jatuh Tempo', v:rec.jatuhTempo});
@@ -13297,7 +13362,7 @@ function buildAiPrompt(){
   var dvP = dvPasifStats(s,e);
   if(dvP.n){
     L.push('');
-    L.push(Q('## Penghasilan pasif (dividen saham)','## Passive income (stock dividends)'));
+    L.push(Q('## Pendapatan investasi (dividen & bunga)','## Investment income (dividends & interest)'));
     L.push(Q('- Total dividen diterima (neto): ','- Total dividends received (net): ')+fmt(dvP.neto)+Q(' ('+dvP.n+' catatan; bruto '+fmt(dvP.bruto)+', pajak '+fmt(dvP.pajak)+'). Sudah termasuk di Total pemasukan dan dihitung sebagai penghasilan rutin.',' ('+dvP.n+' records; gross '+fmt(dvP.bruto)+', tax '+fmt(dvP.pajak)+'). Already included in Total income and counted as regular income.'));
     if(masuk>0) L.push(Q('- Porsi dari total pemasukan: ','- Share of total income: ')+aiPct(dvP.neto,masuk)+'%');
     if(!anon) dvP.arr.slice(0,8).forEach(function(a){ L.push('  - '+a.k+': '+fmt(a.neto)+' ('+a.n+'x)'); });
@@ -14434,7 +14499,7 @@ function buildAccountTransactions(acc){
     if(x.metode===acc) list.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Masuk', label:x.sumber, sign:1, type:'pemasukan', index:i, currency:x.currency, jumlahAsli:x.jumlahAsli, ket:x.ket||''});
   });
   DATA.pengeluaran.forEach(function(x,i){
-    if(x.metode===acc) list.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Keluar', label:(x.merchant && !isBiayaAdminJenis(x.jenis)?merchantCanon(x.merchant)+' • ':'')+x.jenis, sign:-1, type:'pengeluaran', index:i, jenis:x.jenis, sub:x.sub, merchant:(isBiayaAdminJenis(x.jenis)?'':merchantCanon(x.merchant)), currency:x.currency, jumlahAsli:x.jumlahAsli, splitId:x.splitId, splitBayar:x.splitBayar, ket:x.ket||''});
+    if(x.metode===acc) list.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Keluar', label:(x.merchant && !isBiayaAdminJenis(x.jenis)?merchantCanon(x.merchant)+' • ':'')+x.jenis+(String(x.sub||'').trim()?((x.merchant && !isBiayaAdminJenis(x.jenis))?' › ':' • ')+String(x.sub).trim():''), sign:-1, type:'pengeluaran', index:i, jenis:x.jenis, sub:x.sub, merchant:(isBiayaAdminJenis(x.jenis)?'':merchantCanon(x.merchant)), currency:x.currency, jumlahAsli:x.jumlahAsli, splitId:x.splitId, splitBayar:x.splitBayar, ket:x.ket||''});
   });
   DATA.belanja.forEach(function(x,i){
     if(x.metode===acc) list.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Belanja', label:(x.merchant?merchantCanon(x.merchant)+' • ':'')+x.item, sign:-1, type:'belanja', index:i, merchant:merchantCanon(x.merchant), ket:(x.ket||'')+' '+(x.kategori||'')});
@@ -15402,7 +15467,7 @@ function renderTransferList(){
     if(t.biaya>0) tfExtra.push('Biaya admin '+fmt(t.biaya));
     html += '<div class="txn-row v2">'+txnLeadBadge('transfer', null, t.merchant)+
       '<div class="txn-body"><div class="txn-top"><span class="txn-title">'+escapeHtml((t.merchant ? t.merchant+': ' : '')+pdk(t.dari)+' → '+pdk(t.ke))+'</span><span class="amt mono">'+fmt(t.jumlah)+'</span></div>'+
-      '<div class="txn-sub">'+escapeHtml(fmtTglIndo(t.tanggal)+' • '+accountOptionLabel(t.dari)+' → '+accountOptionLabel(t.ke))+'</div>'+
+      '<div class="txn-sub">'+escapeHtml(fmtTglIndo(t.tanggal)+jamTxt(t)+' • '+accountOptionLabel(t.dari)+' → '+accountOptionLabel(t.ke))+'</div>'+
       (tfExtra.length ? '<div class="txn-sub">'+escapeHtml(tfExtra.join(' • '))+'</div>' : '')+
       (t.ket ? '<div class="txn-note">'+escapeHtml(t.ket)+'</div>' : '')+
       '<div class="txn-bottom"><span class="txn-sub" style="color:var(--primary); font-weight:600;">Transfer</span>'+txnActions('transfer',i)+'</div></div></div>';
@@ -15576,7 +15641,7 @@ function renderPemasukanList(){
     shown++; sum += p.jumlah||0;
     html += '<div class="txn-row v2">'+txnLeadBadge('pemasukan')+
       '<div class="txn-body"><div class="txn-top"><span class="txn-title">'+escapeHtml(p.sumber||'Pemasukan')+'</span>'+txnBadges(p).join('')+'<span class="amt mono pos">+'+fmt(p.jumlah)+'</span></div>'+
-      '<div class="txn-sub">'+escapeHtml(fmtTglIndo(p.tanggal)+' • '+accountOptionLabel(p.metode))+'</div>'+
+      '<div class="txn-sub">'+escapeHtml(fmtTglIndo(p.tanggal)+jamTxt(p)+' • '+accountOptionLabel(p.metode))+'</div>'+
       (p.ket ? '<div class="txn-note">'+escapeHtml(p.ket)+'</div>' : '')+
       '<div class="txn-bottom"><span class="txn-sub" style="color:var(--primary); font-weight:600;">'+escapeHtml(akunLabel(akunOfPemasukan(p)))+'</span>'+txnActions('pemasukan',i)+'</div></div></div>';
   }
@@ -15600,14 +15665,15 @@ function renderPengeluaranList(){
     if(f.q && [p.jenis, p.sub, mer, p.ket, p.untuk, accountOptionLabel(p.metode), p.tanggal, akunLabel(ak)].join(' ').toLowerCase().indexOf(f.q)===-1) continue;
     shown++; sum += p.jumlah||0;
     var title = mer || p.jenis;
-    var sub = [fmtTglIndo(p.tanggal)];
-    if(mer) sub.push(p.jenis+(txSub(p) ? ' \u203a '+txSub(p) : '')); else if(txSub(p)) sub.push(txSub(p));
+    var sub = [fmtTglIndo(p.tanggal)+jamTxt(p)];
     sub.push(accountOptionLabel(p.metode)); if(p.untuk) sub.push(p.untuk);
     if(p.untukOrang && p.untukOrang.length) sub.push('👥 '+p.untukOrang.map(function(o){ return o.nama+' '+fmt(o.jumlah); }).join(', '));
     html += '<div class="txn-row v2">'+txnLeadBadge('pengeluaran', p.jenis, mer)+
       '<div class="txn-body"><div class="txn-top"><span class="txn-title">'+escapeHtml(title)+'</span>'+txnBadges(p).join('')+'<span class="amt mono">'+fmt(p.jumlah)+'</span></div>'+
       '<div class="txn-sub">'+escapeHtml(sub.join(' • '))+'</div>'+
-      '<div class="txn-bottom"><span class="txn-sub" style="color:var(--primary); font-weight:600;">'+escapeHtml(akunLabel(ak))+'</span>'+txnActions('pengeluaran',i)+'</div></div></div>';
+      '<div class="txn-sub" style="color:var(--primary); font-weight:600;">'+escapeHtml(jenisBase(p.jenis)+(txSub(p) ? ' \u203a '+txSub(p) : ''))+'</div>'+
+      (p.ket ? '<div class="txn-sub">'+escapeHtml(p.ket)+'</div>' : '')+
+      '<div class="txn-bottom"><span class="txn-sub" style="color:var(--text-2); font-weight:600;">'+escapeHtml(akunLabel(ak))+'</span>'+txnActions('pengeluaran',i)+'</div></div></div>';
   }
   lfCount('pg', shown, DATA.pengeluaran.length, 'pengeluaran', sum);
   el.innerHTML = shown ? html : '<div class="empty">Tidak ada pengeluaran yang cocok.</div>';
@@ -16977,6 +17043,8 @@ function tambahGoal(){
   var prioEl = document.getElementById('goal-prio');
   var g = { id:genId('goal'), nama:nama, target:target, terkumpul:0, tanggalTarget:tanggalInput.value||'', dibuatTanggal:todayISO(), rekeningTujuan:rekeningTujuan, jenis:jenis, prio:(prioEl && GOAL_PRIO[prioEl.value]) ? prioEl.value : 'perlu' };
   if(rekAsal) g.rekeningAsal = rekAsal;
+  var merchantGoal = ((document.getElementById('goal-merchant')||{}).value||'').trim();
+  if(merchantGoal) g.merchant = merchantGoal;
   if(jenis==='inv' || jenis==='bio' || jenis==='stok'){
     if(jenis==='stok'){
       var qty = parseFloat(document.getElementById('goal-qty').value);
@@ -17019,6 +17087,7 @@ function tambahGoal(){
   if(document.getElementById('goal-kode')) document.getElementById('goal-kode').value='';
   document.getElementById('goal-rekening-asal').value='';
   if(prioEl) prioEl.value = 'perlu';
+  setMerchant('goal', '');
   toast('Target "'+nama+'" dibuat ('+goalJenisLabel(jenis)+')');
   renderGoals();
 }
@@ -17037,6 +17106,7 @@ function goalAutoKonversi(g){
     pit.perbaikan.push(prec);
     invPerbBuatPengeluaran(pit, prec, rek);
     DATA.pengeluaran[DATA.pengeluaran.length-1].linkGoal = g.id;
+    if(g.merchant) DATA.pengeluaran[DATA.pengeluaran.length-1].merchant = g.merchant;
     g.dibeli = { tipe:'perb', itemId:pit.id, perbId:id, tanggal:todayISO(), harga:harga };
     saveData();
     toast(L('Lunas! Dibayar '+fmt(harga)+' dari '+rek+', dicatat sebagai '+(prec.tipe==='upgrade'?'upgrade':'perawatan')+' "'+pit.nama+'"','Paid off! Paid '+fmt(harga)+' from '+rek+', logged as '+prec.tipe+' for "'+pit.nama+'"'));
@@ -17052,13 +17122,13 @@ function goalAutoKonversi(g){
     var ada = DATA.itemBelanjaCustom.some(function(x){ return (x.item||'').toLowerCase()===nama.toLowerCase(); });
     if(!ada) DATA.itemBelanjaCustom.push({ item:nama, kategori:katS });
     id = genId('bl');
-    DATA.belanja.push({ id:id, tanggal:todayISO(), item:nama, kategori:katS, metode:rek, jumlah:harga, qty:g.stokQty||1, satuan:g.stokSatuan||'Pcs', lokasi:'', ket:ket, linkGoal:g.id });
+    DATA.belanja.push({ id:id, tanggal:todayISO(), item:nama, kategori:katS, metode:rek, jumlah:harga, qty:g.stokQty||1, satuan:g.stokSatuan||'Pcs', lokasi:'', ket:ket, linkGoal:g.id, merchant:g.merchant||undefined });
   } else if(tipe==='bio'){
     var mb = g.asetSumber==='master' ? (DATA.asetbio||[]).filter(function(x){ return x.nama===g.asetPick; })[0] : null;
     if(g.asetSumber==='master' && g.asetPick) nama = g.asetPick;
     id = generateAsetBioId();
     DATA.asetbio.push({ id:id, nama:nama, jenis:(mb && mb.jenis) || g.asetKat || 'Ternak', spesies:(mb && mb.spesies) || '', qty:1, tanggal:todayISO(), harga:harga, nilaiWajar:harga, catatan:ket, lokasi:(mb && mb.lokasi) || '', dikeluarkan:false, dicatatPada:todayISO() });
-    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:'Aset Biologis', jenis:'Beli Aset Biologis: '+nama, jumlah:harga, ket:'Beli aset biologis "'+nama+'" (dari target "'+g.nama+'")', linkId:id, linkKind:'asetbio-beli' });
+    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:'Aset Biologis', jenis:'Beli Aset Biologis: '+nama, jumlah:harga, ket:'Beli aset biologis "'+nama+'" (dari target "'+g.nama+'")', linkId:id, linkKind:'asetbio-beli', merchant:g.merchant||undefined });
   } else if(tipe==='invest'){
     id = genId('ib');
     DATA.invbeli.push({ id:id, tanggal:todayISO(), instrumen:g.instrumen || INSTRUMEN_INVESTASI[0], platform:g.platform || '', kode:g.kode || '', metode:rek, jumlah:harga, fee:0, ket:ket, linkGoal:g.id });
@@ -17066,11 +17136,11 @@ function goalAutoKonversi(g){
     var mi = g.asetSumber==='master' ? (DATA.inventaris||[]).filter(function(x){ return x.nama===g.asetPick; })[0] : null;
     if(g.asetSumber==='master' && g.asetPick) nama = g.asetPick;
     id = generateInvId();
-    DATA.inventaris.push({ id:id, nama:nama, tahun:new Date().getFullYear(), kategori:(mi && mi.kategori) || g.asetKat || ((DATA.kategoriInventaris||[])[0]||''), rincian:ket, kondisi:'Baru', harga:harga, penyusutan:0, metodeSusut:'umur', tglBeli:todayISO(), kualitas:'Standar', intensitas:'Beberapa kali seminggu', nilaiResidu:0, tempatBeli:'', lokasi:(mi && mi.lokasi) || '', foto:null, terjual:false, dikeluarkan:false, dicatatPada:todayISO() });
-    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:'Inventaris', jenis:'Beli Aset: '+nama, jumlah:harga, ket:'Beli aset inventaris "'+nama+'" (dari target "'+g.nama+'")', linkId:id, linkKind:'inv-beli' });
+    DATA.inventaris.push({ id:id, nama:nama, tahun:new Date().getFullYear(), kategori:(mi && mi.kategori) || g.asetKat || ((DATA.kategoriInventaris||[])[0]||''), rincian:ket, kondisi:'Baru', harga:harga, penyusutan:0, metodeSusut:'umur', tglBeli:todayISO(), kualitas:'Standar', intensitas:'Beberapa kali seminggu', nilaiResidu:0, tempatBeli:g.merchant||'', lokasi:(mi && mi.lokasi) || '', foto:null, terjual:false, dikeluarkan:false, dicatatPada:todayISO() });
+    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:'Inventaris', jenis:'Beli Aset: '+nama, jumlah:harga, ket:'Beli aset inventaris "'+nama+'" (dari target "'+g.nama+'")', linkId:id, linkKind:'inv-beli', merchant:g.merchant||undefined });
   } else {
     tipe = 'biasa'; id = genId('pg');
-    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:g.untuk || (DATA.untukSiapa||[])[0] || '', jenis:g.jenisPg || (DATA.jenisPengeluaran||[])[0] || '', jumlah:harga, ket:'Dari target nabung "'+g.nama+'"', linkId:id, linkKind:'goal-biasa' });
+    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:g.untuk || (DATA.untukSiapa||[])[0] || '', jenis:g.jenisPg || (DATA.jenisPengeluaran||[])[0] || '', jumlah:harga, ket:'Dari target nabung "'+g.nama+'"', linkId:id, linkKind:'goal-biasa', merchant:g.merchant||undefined });
   }
   g.dibeli = { tipe:tipe, itemId:id, tanggal:todayISO(), harga:harga };
   saveData();
@@ -17300,17 +17370,17 @@ function goalBeli(idx){
   if(b.tipe==='stok'){
     id = genId('bl');
     var katStok = goalPickKat('stok', nama) || b.kat || '', satStok = b.satuan || 'Pcs', isiStok = parseFloat(b.isi);
-    var recStok = { id:id, tanggal:todayISO(), item:nama, kategori:katStok, metode:rek, jumlah:harga, qty:qtyStok, satuan:satStok, lokasi:'', ket:ket, linkGoal:g.id };
+    var recStok = { id:id, tanggal:todayISO(), item:nama, kategori:katStok, metode:rek, jumlah:harga, qty:qtyStok, satuan:satStok, lokasi:'', ket:ket, linkGoal:g.id, merchant:g.merchant||undefined };
     if(isiStok>0 && b.isiSat && b.isiSat!==satStok){ recStok.isi = isiStok; recStok.satuanIsi = b.isiSat; }
     DATA.belanja.push(recStok);
   } else if(b.tipe==='bio'){
     id = generateAsetBioId();
     DATA.asetbio.push({ id:id, nama:nama, jenis:kat, spesies:'', qty:1, tanggal:todayISO(), harga:harga, nilaiWajar:harga, catatan:ket, lokasi:'', dikeluarkan:false, dicatatPada:todayISO() });
-    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:'Aset Biologis', jenis:'Beli Aset Biologis: '+nama, jumlah:harga, ket:'Beli aset biologis "'+nama+'" (dari target "'+g.nama+'")', linkId:id, linkKind:'asetbio-beli' });
+    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:'Aset Biologis', jenis:'Beli Aset Biologis: '+nama, jumlah:harga, ket:'Beli aset biologis "'+nama+'" (dari target "'+g.nama+'")', linkId:id, linkKind:'asetbio-beli', merchant:g.merchant||undefined });
   } else {
     id = generateInvId();
-    DATA.inventaris.push({ id:id, nama:nama, tahun:new Date().getFullYear(), kategori:kat, rincian:ket, kondisi:'Baru', harga:harga, penyusutan:0, metodeSusut:'umur', tglBeli:todayISO(), kualitas:'Standar', intensitas:'Beberapa kali seminggu', nilaiResidu:0, tempatBeli:'', lokasi:'', foto:null, terjual:false, dikeluarkan:false, dicatatPada:todayISO() });
-    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:'Inventaris', jenis:'Beli Aset: '+nama, jumlah:harga, ket:'Beli aset inventaris "'+nama+'" (dari target "'+g.nama+'")', linkId:id, linkKind:'inv-beli' });
+    DATA.inventaris.push({ id:id, nama:nama, tahun:new Date().getFullYear(), kategori:kat, rincian:ket, kondisi:'Baru', harga:harga, penyusutan:0, metodeSusut:'umur', tglBeli:todayISO(), kualitas:'Standar', intensitas:'Beberapa kali seminggu', nilaiResidu:0, tempatBeli:g.merchant||'', lokasi:'', foto:null, terjual:false, dikeluarkan:false, dicatatPada:todayISO() });
+    DATA.pengeluaran.push({ tanggal:todayISO(), metode:rek, untuk:'Inventaris', jenis:'Beli Aset: '+nama, jumlah:harga, ket:'Beli aset inventaris "'+nama+'" (dari target "'+g.nama+'")', linkId:id, linkKind:'inv-beli', merchant:g.merchant||undefined });
   }
   g.dibeli = { tipe:b.tipe, itemId:id, tanggal:todayISO(), harga:harga };
   GOAL_BUY = null;
@@ -17326,12 +17396,12 @@ function goalEditOpen(idx){
   GOAL_BUY = null;
   GOAL_EDIT = { idx:idx, nama:g.nama, target:Math.round(g.target).toLocaleString('id-ID'), tanggal:g.tanggalTarget||'', jenis:g.jenis||goalJenisOf(g),
     sumber:g.asetSumber||'baru', pick:g.asetPick||'', kat:g.asetKat||'', qty:String(g.stokQty||1), satuan:g.stokSatuan||'Pcs',
-    untuk:g.untuk||'', jenisPg:g.jenisPg||'', instrumen:g.instrumen||'', platform:g.platform||'', kode:g.kode||'', rekTujuan:g.rekeningTujuan||'', rekAsal:goalSumberAkun(g), prio:goalPrioOf(g), perbAsetId:g.perbAsetId||'', perbTipe:g.perbTipe||'perawatan' };
+    untuk:g.untuk||'', jenisPg:g.jenisPg||'', instrumen:g.instrumen||'', platform:g.platform||'', kode:g.kode||'', rekTujuan:g.rekeningTujuan||'', rekAsal:goalSumberAkun(g), prio:goalPrioOf(g), perbAsetId:g.perbAsetId||'', perbTipe:g.perbTipe||'perawatan', merchant:g.merchant||'' };
   renderGoals();
 }
 function goalEditReadDraft(){
   if(!GOAL_EDIT) return;
-  var map = { nama:'ge-nama', target:'ge-target', tanggal:'ge-tanggal', jenis:'ge-jenis', sumber:'ge-sumber', pick:'ge-pick', kat:'ge-kat', qty:'ge-qty', satuan:'ge-satuan', untuk:'ge-untuk', jenisPg:'ge-jenispg', instrumen:'ge-instrumen', platform:'ge-platform', kode:'ge-kode', rekTujuan:'ge-rek-tujuan', rekAsal:'ge-rek-asal', prio:'ge-prio', perbAsetId:'ge-perb-aset', perbTipe:'ge-perb-tipe' };
+  var map = { nama:'ge-nama', target:'ge-target', tanggal:'ge-tanggal', jenis:'ge-jenis', sumber:'ge-sumber', pick:'ge-pick', kat:'ge-kat', qty:'ge-qty', satuan:'ge-satuan', untuk:'ge-untuk', jenisPg:'ge-jenispg', instrumen:'ge-instrumen', platform:'ge-platform', kode:'ge-kode', rekTujuan:'ge-rek-tujuan', rekAsal:'ge-rek-asal', prio:'ge-prio', perbAsetId:'ge-perb-aset', perbTipe:'ge-perb-tipe', merchant:'ge-merchant' };
   Object.keys(map).forEach(function(k){ var el = document.getElementById(map[k]); if(el) GOAL_EDIT[k] = el.value; });
 }
 function goalEditHtml(g, i){
@@ -17370,6 +17440,10 @@ function goalEditHtml(g, i){
     (rekLock?'<div class="meta" style="margin-top:4px;">Terkunci karena target sudah punya setoran.</div>':''));
   if(asalKunci) h += fld('Potong dari rekening','<select id="ge-rek-asal" disabled><option value="'+escapeHtml(asalKunci)+'" selected>🔒 '+escapeHtml(accountOptionLabel(asalKunci))+'</option></select>');
   else h += fld('Potong dari rekening (opsional)','<select id="ge-rek-asal"><option value="">Pilih nanti saat setor pertama</option>'+accountsAktif().map(function(a){ return '<option value="'+escapeHtml(a)+'"'+(a===d.rekAsal?' selected':'')+'>'+escapeHtml(accountOptionLabel(a))+'</option>'; }).join('')+'</select>');
+  h += '<div class="field" id="ge-merchant-wrap" style="margin-bottom:10px;"><label>Merchant / Aplikasi (opsional)</label>'+
+    '<div class="mp-scroll"><div class="merchant-picker" id="ge-merchant-picker"></div></div>'+
+    '<input type="hidden" id="ge-merchant" value="'+escapeHtml(d.merchant||'')+'">'+
+    '<div class="mp-hint">Tap untuk pilih, tap lagi untuk batal.</div></div>';
   h += fld('Prioritas','<select id="ge-prio"><option value="wajib"'+(d.prio==='wajib'?' selected':'')+'>Wajib (kebutuhan pokok)</option><option value="perlu"'+(d.prio==='perlu'?' selected':'')+'>Perlu (sebaiknya tercapai)</option><option value="boleh"'+(d.prio==='boleh'?' selected':'')+'>Boleh (bisa ditunda)</option></select>');
   h += fld('Target tanggal (opsional)','<input type="date" id="ge-tanggal" value="'+escapeHtml(d.tanggal)+'">');
   if(dibeli) h += '<div class="meta" style="margin-bottom:10px;">Target ini sudah lunas dan tercatat, jadi jumlah, jenis, dan rekening tidak bisa diubah.</div>';
@@ -17409,6 +17483,7 @@ function goalEditSimpan(idx){
     else { upd.untuk = d.untuk; upd.jenisPg = d.jenisPg; }
   }
   g.nama = nama; g.tanggalTarget = d.tanggal||''; g.prio = GOAL_PRIO[d.prio] ? d.prio : 'perlu';
+  if(String(d.merchant||'').trim()) g.merchant = String(d.merchant).trim(); else delete g.merchant;
   if(!dibeli){
     g.target = target; g.jenis = jenis;
     ['asetSumber','asetPick','asetKat','stokQty','stokSatuan','untuk','jenisPg','instrumen','platform','kode','perbAsetId','perbAsetNama','perbTipe'].forEach(function(k){ delete g[k]; });
@@ -17489,7 +17564,7 @@ function renderGoals(){
     if(GOAL_FILTER!=='semua' && goalJenisOf(g)!==GOAL_FILTER) return;
     if(fg.a!=='all' && goalStatus(g)!==fg.a) return;
     if(fg.b!=='all' && g.rekeningTujuan!==fg.b) return;
-    if(fg.q && [g.nama, accountOptionLabel(g.rekeningTujuan||''), g.tanggalTarget, g.asetPick, goalJenisLabel(goalJenisOf(g)), goalStatus(g), GOAL_PRIO[goalPrioOf(g)].l].join(' ').toLowerCase().indexOf(fg.q)===-1) return;
+    if(fg.q && [g.nama, g.merchant, accountOptionLabel(g.rekeningTujuan||''), g.tanggalTarget, g.asetPick, goalJenisLabel(goalJenisOf(g)), goalStatus(g), GOAL_PRIO[goalPrioOf(g)].l].join(' ').toLowerCase().indexOf(fg.q)===-1) return;
     nGoalShown++;
     var pct = g.target>0 ? Math.min(100, Math.round((g.terkumpul/g.target)*100)) : 0;
     var tercapai = g.terkumpul >= g.target;
@@ -20914,12 +20989,14 @@ function renderTagihanList(){
     var mTg = merchantByName(t.merchant);
     if(f.a!=='all' && t.jenis!==f.a) continue;
     if(f.b!=='all' && String(t.tanggal||'').slice(0,7)!==f.b) continue;
-    if(f.q && [t.jenis, mTg?mTg.nama:'', t.ket, accountOptionLabel(t.metode), t.tanggal, t.status].join(' ').toLowerCase().indexOf(f.q)===-1) continue;
+    if(f.q && [t.jenis, tgKatPgOf(t), t.subPg, mTg?mTg.nama:'', t.ket, accountOptionLabel(t.metode), t.tanggal, t.status].join(' ').toLowerCase().indexOf(f.q)===-1) continue;
     sum += t.jumlah||0;
     var tFee = t.id ? DATA.pengeluaran.filter(function(p){ return p.linkId===t.id && p.linkKind==='fee'; })[0] : null;
     var extra = '';
     if(tFee) extra += '<div class="txn-sub">Biaya admin '+fmt(tFee.jumlah)+'</div>';
     if(t.isSplit) extra += '<div class="txn-sub">Split Bill (total '+fmt(t.totalAsli)+((t.peserta&&t.peserta.length)?', patungan '+t.peserta.length+' orang':'')+')</div>';
+    var kpTg = tgKatPgOf(t), spTg = String(t.subPg||'').trim();
+    if(kpTg) extra += '<div class="txn-sub" style="color:var(--primary); font-weight:600;">'+escapeHtml(kpTg+(spTg ? ' \u203a '+spTg : ''))+'</div>';
     if(t.ket) extra += '<div class="txn-sub">'+escapeHtml(t.ket)+'</div>';
     if(t.status==='Belum Lunas'){ var dl = lfDueLine(t.jatuhTempo); if(dl) extra += '<div class="txn-sub">'+dl+'</div>'; }
     var row = '<div class="txn-row v2">'+
@@ -21116,7 +21193,7 @@ function startEdit(type, index){
   } else if(type==='tagihan'){
     document.getElementById('tg-tanggal').value = item.tanggal;
     document.getElementById('tg-jenis').value = item.jenis;
-    try{ var kEf = tgKatPgOf(item); tgFillKatPg((DATA.jenisPengeluaran||[]).indexOf(kEf)>-1 ? kEf : ''); }catch(e){}
+    try{ var kEf = tgKatPgOf(item); tgFillKatPg((DATA.jenisPengeluaran||[]).indexOf(kEf)>-1 ? kEf : ''); tgFillSub(item.subPg||''); }catch(e){}
     document.getElementById('tg-metode').value = item.metode;
     document.getElementById('tg-jumlah').value = formatMoneyValue(item.isSplit ? item.totalAsli : item.jumlah);
     document.getElementById('tg-jatuh-tempo').value = item.jatuhTempo||'';
@@ -22679,6 +22756,8 @@ function printCatChart(ms, title){
 }
 
 /* ============ EXPORT LAPORAN KEUANGAN KE PDF (via print dialog browser, rentang tanggal bebas) ============ */
+function jamTxt(x){ return (x && x.jam) ? ' '+x.jam : ''; }
+function jamNowHM(){ var d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function fmtTglIndo(iso){
   if(!iso) return '-';
   var p = iso.split('-'); var d = parseInt(p[2],10); var mi = parseInt(p[1],10)-1; var y = p[0];
@@ -23440,7 +23519,7 @@ function exportLaporanCSV(){
   var apCsv = akunPendapatanTotals(start, end);
   var dvCsv = dvPasifStats(start, end);
   if(dvCsv.n){
-    rows.push(['PENGHASILAN PASIF (DIVIDEN SAHAM) - sudah termasuk di Total Pemasukan']);
+    rows.push(['PENDAPATAN INVESTASI (DIVIDEN & BUNGA) - sudah termasuk di Total Pemasukan']);
     rows.push(['Kode Saham','Jumlah Catatan','Bruto (Rp)','Pajak (Rp)','Neto (Rp)']);
     dvCsv.arr.forEach(function(a){ rows.push([a.k, a.n, Math.round(a.bruto), Math.round(a.pajak), Math.round(a.neto)]); });
     rows.push(['Total', dvCsv.n, Math.round(dvCsv.bruto), Math.round(dvCsv.pajak), Math.round(dvCsv.neto)]);
@@ -26486,10 +26565,10 @@ if(document.readyState==='loading'){
   for(var k11 in X11) if(!(k11 in D)) D[k11]=X11[k11];
   var XA1 = {"Proyeksi Dana": "Funds Projection", "Uang keluar": "Money out", "Cari menu… (mis. transfer, tagihan)": "Search menu… (e.g. transfer, bills)", "Cek sisa stok": "Check remaining stock", "Bayarin orang lain": "Pay for someone else", "Analisis Pengeluaran (ke mana uangku pergi?)": "Spending Analysis (where does my money go?)", "Lihat uangmu paling banyak habis untuk apa selama periode tertentu, dibandingkan dengan periode sebelumnya.": "See what your money goes to the most during a given period, compared with the previous period.", "Ketuk salah satu untuk melihat transaksi di dalamnya.": "Tap one to see the transactions inside it.", "Tampilkan semua transaksi": "Show all transactions", "Bagian hasil investasi untuk pemilik titipan (%) (opsional)": "Share of investment returns for the fund owner (%) (optional)", "kosongkan kalau tidak untuk diinvestasikan": "leave empty if not to be invested", "Isi kalau uang ini dititipkan untuk kamu investasikan. Cth 50 = hasil dibagi 50:50, pemilik dapat 50% dari untung (dan menanggung 50% dari rugi). Instrumen dipilih saat mencatat Pembelian Investasi.": "Fill this in if this money was entrusted to you to invest. E.g. 50 = returns are split 50:50, the owner gets 50% of the profit (and bears 50% of the loss). The instrument is chosen when recording an Investment Purchase.", "Susun daftar belanja, cek anggaran, lalu catat saat dibeli.": "Build a shopping list, check the budget, then record it when bought.", "+ Buat Rencana": "+ Create Plan", "Satu rencana = satu kali belanja (cth: belanja bulanan). Isi item, jumlah, dan perkiraan harga. Harga terisi otomatis dari pembelian terakhir, boleh kamu ubah.": "One plan = one shopping trip (e.g. monthly groceries). Fill in the items, quantities, and estimated prices. Prices are filled in automatically from the last purchase, and you can change them.", "Wajib, Perlu, atau Boleh. Kalau anggaran tidak cukup, yang disarankan ditunda dulu adalah yang Boleh, lalu Perlu. Wajib tidak pernah disarankan ditunda.": "Must, Need, or Optional. If the budget is not enough, the ones suggested to postpone first are Optional, then Need. Must is never suggested to be postponed.", "Total dibandingkan dengan sisa budget kategori bulan itu (sudah dikurangi belanja yang sudah tercatat dan rencana lain) dan saldo tersedia di rekening sumber dana.": "The total is compared with the remaining budget of that month's category (already reduced by recorded purchases and other plans) and the available balance in the funding account.", "Tekan Beli saat item dibeli. Tercatat sebagai Belanja Item sungguhan, jadi stok dan budget ikut terhitung, dan selisih dengan perkiraan terlihat.": "Press Buy when the item is bought. It is recorded as a real Item Purchase, so stock and budget are counted too, and the difference from the estimate is visible.", "Pakai dana titipan (opsional)": "Use entrusted funds (optional)", "Bagian dari pembelian ini yang uang titipan (Rp)": "Part of this purchase paid with entrusted money (Rp)", "kosong = seluruh pembelian": "empty = the whole purchase", "Pesan IPO dulu: dananya ditandai tertahan (total saldo tidak berubah). Setelah hasil penjatahan keluar, catat jumlah lot yang didapat. Pembeliannya otomatis tercatat dan sisa dana dilepas.": "Place the IPO order first: the funds are marked as held (total balance does not change). Once the allotment result is out, record the number of lots you got. The purchase is recorded automatically and the remaining funds are released.", "Isi laporan PDF": "PDF report contents", "Lengkap (semua bagian)": "Complete (all sections)", "Samarkan nama orang (hutang, piutang, titipan, target)": "Mask people's names (debts, receivables, entrusted funds, targets)", "Ubah foto sampul": "Change cover photo", "Hapus foto sampul": "Remove cover photo", "Tutup Buku Bulanan (Kunci Periode)": "Monthly Closing (Lock Period)", "Unduh Cadangan ke File (.json)": "Download Backup to File (.json)", "Pulihkan dari File Cadangan (.json)": "Restore from Backup File (.json)", "Cocokkan saldo di aplikasi dengan saldo asli. Koreksi hanya mengubah saldo rekening,": "Match the balance in the app with the real balance. A correction only changes the account balance,", "dihitung sebagai pemasukan/pengeluaran.": "it is not counted as income/spending.", "Tutup Buku Bulanan": "Monthly Closing", "Tutup buku mengunci semua transaksi sampai akhir bulan dan menyimpan saldo penutupnya. Saldo itu jadi saldo awal bulan berikutnya.": "Closing the books locks all transactions through the end of the month and saves the closing balance. That balance becomes the opening balance of the next month.", "Bulan yang Sudah Ditutup": "Closed Months", "Tema dan warna": "Theme and colors", "(kartu Total Saldo)": "(Total Balance card)", "Mengubah warna kartu Total Saldo yang bergelombang di Beranda. Di tema Terang, kartunya tetap gelap dan yang berganti warna adalah gelombang dan lingkarannya.": "Changes the color of the wavy Total Balance card on the Home screen. In the Light theme, the card stays dark and what changes color are the waves and circles.", "Layar dan bahasa": "Display and language", "Isi saldo awal sekali di awal sesuai saldo asli kamu saat mulai pakai Tumbuh Kaya. Lengkapi juga nomor rekening & nama pemilik biar gampang dicek. Satu rekening (mis. Dana) bisa punya beberapa nomor sekaligus dan kamu bisa switch pilih yang mana pas nyatat transaksi — tinggal tambah dari form di bawah.": "Enter the opening balance once at the start, matching your real balance when you started using Tumbuh Kaya. Also fill in the account number & owner name so it's easy to verify. One account (e.g. Dana) can have several numbers at once and you can switch which one to use when recording a transaction — just add them from the form below.", "Pilih rekening yang sudah ada kalau ini nomor ke-2/ke-3 dst dari rekening yang sama (misal Dana nomor lain), biar bisa gampang kamu switch pas nyatat transaksi. Biarkan \"Rekening baru terpisah\" kalau ini rekening yang benar-benar baru.": "Choose an existing account if this is the 2nd/3rd etc. number of the same account (e.g. another Dana number), so you can easily switch when recording transactions. Leave it as \"Separate new account\" if this is a brand new account.", "cth: Dana 2, Bank Neo Commerce": "e.g. Dana 2, Bank Neo Commerce", "Boleh (bisa ditunda)": "Optional (can be postponed)", "Tambahkan ke Stok Barang (opsional)": "Add to Item Stock (optional)", "Pilih item stok agar hasil panen ini menambah stoknya (satuan dasar item stok).": "Choose a stock item so this harvest adds to its stock (in the stock item's base unit).", "Dana ditahan sampai hasil penjatahan kamu catat.": "Funds are held until you record the allotment result.", "Tanggal pesan": "Order date", "Jumlah lot dipesan": "Lots ordered", "Harga IPO per lembar (Rp)": "IPO price per share (Rp)", "Lot yang didapat (isi 0 kalau tidak dapat jatah)": "Lots received (enter 0 if you got no allotment)", "Tanggal penjatahan": "Allotment date", "Rencana Baru": "New Plan", "Nama rencana": "Plan name", "Rencana belanja tanggal": "Shopping plan for", "Sumber dana (opsional)": "Funding source (optional)", "Kalau diisi, total rencana dihitung sebagai beban rekening ini di Proyeksi Dana dan dicek terhadap dana bebasnya (setelah dana titipan, target, dan rencana lain di rekening yang sama).": "If filled in, the plan total is counted as a charge on this account in the Funds Projection and checked against its free funds (after entrusted funds, targets, and other plans on the same account).", "Perkiraan harga per satuan (Rp)": "Estimated price per unit (Rp)", "Perlu (sebaiknya dibeli)": "Need (should be bought)", "Sumber dana item (opsional)": "Item funding source (optional)", "Kosong = ikut sumber dana rencana.": "Empty = follows the plan's funding source.", "Catat Pembelian": "Record Purchase", "Tanggal beli": "Purchase date", "Jumlah yang dibeli": "Quantity bought", "Total bayar (Rp)": "Total paid (Rp)", "Metode bayar": "Payment method", "Jejak Dana Titipan": "Entrusted Funds Trail", "Catat pengalihan uang": "Record money diversion", "Hanya catatan: saldo rekening tidak berubah. Pakai ini kalau uang titipan terpakai, dipinjam, atau dipindah tanpa tercatat.": "Record only: the account balance does not change. Use this if entrusted money was used, borrowed, or moved without being recorded.", "Dialihkan untuk": "Diverted for", "Terpakai untuk pengeluaran": "Used for spending", "Dipinjamkan ke orang": "Lent to someone", "Dipindah ke rekening lain": "Moved to another account", "Rekening tujuan": "Destination account", "cth: dipakai bayar listrik": "e.g. used to pay the electricity bill"};
   for(var kA1 in XA1) if(!(kA1 in D)) D[kA1]=XA1[kA1];
-  var XA2 = {"Seberapa banyak pemasukan rutin yang tersisa setelah beban. Pembelian aset dan investasi tidak dihitung sebagai beban, jadi ikut terhitung sebagai sisa.":"How much of your regular income is left after expenses. Asset and investment purchases are not counted as expenses, so they count as money left over.","Investasi dihitung sebesar modalnya (untung/rugi yang belum terealisasi belum masuk). Semua tagihan yang belum lunas dihitung sebagai hutang, sedangkan Skor Kesehatan hanya menghitung yang sudah lewat jatuh tempo.":"Investments are valued at their cost (unrealized gains/losses are not included). All unpaid bills are counted as debt, whereas the Health Score only counts those already past due.","baru":"new","Ada penjualan investasi titipan ini di bulan yang sudah ditutup bukunya, jadi persentase bagi hasil tidak bisa diubah.": "This entrusted investment has a sale in a month that is already closed, so the profit-sharing percentage cannot be changed.", "Bagian titipan tidak boleh melebihi jumlah pembelian": "The entrusted portion cannot exceed the purchase amount", "Belum ada bulan yang bisa ditutup.": "No month can be closed yet.", "Belum ada dividen dicatat untuk saham ini.": "No dividends recorded for this stock yet.", "Belum ada item. Tambah dulu lewat Atur Limit.": "No items yet. Add some first via Set Limits.", "Belum ada koreksi": "No corrections yet", "Belum ada pengeluaran dalam 7 hari terakhir.": "No spending in the last 7 days.", "Belum ada pengeluaran di periode ini": "No spending in this period", "Belum ada rencana belanja. Tekan Buat Rencana untuk mulai.": "No shopping plans yet. Press Create Plan to start.", "Belum ada rencana yang menunggu bulan ini.": "No plans pending this month.", "Bukan uang keluar, saldo rekening tidak berubah": "Not money out, the account balance does not change", "Bulan ini belum bisa ditutup (harus berurutan dan sudah berakhir)": "This month cannot be closed yet (must be in order and already ended)", "Cakupan dana darurat memakai metode yang sama dengan Skor Kesehatan Keuangan, jadi tidak ikut berubah mengikuti rentang tanggal laporan.": "Emergency fund coverage uses the same method as the Financial Health Score, so it does not change with the report date range.", "Catat dulu pembelian saham di menu Pembelian Investasi (instrumen Saham, kolom Kode wajib diisi) supaya muncul di sini.": "First record the stock purchase in the Investment Purchase menu (Stock instrument, the Code field is required) so it appears here.", "Gagal mengunduh cadangan": "Failed to download the backup", "Hanya bulan terakhir yang bisa dibuka kuncinya": "Only the latest month can be unlocked", "Hanya yang wajib": "Only the must-haves", "Isi harga IPO per lembar": "Enter the IPO price per share", "Isi jumlah lot yang dipesan": "Enter the number of lots ordered", "Isi jumlah yang dialihkan": "Enter the amount diverted", "Isi jumlah yang dibeli": "Enter the quantity bought", "Isi jumlah yang direncanakan": "Enter the planned quantity", "Isi nama rencana dulu": "Enter a plan name first", "Isi perkiraan harga per satuan": "Enter the estimated price per unit", "Isi total bayar": "Enter the total paid", "Kartu Proyeksi Dana di Home dibuat lebih ringkas: catatan saldo dan kebutuhan ke depan dipadatkan jadi satu baris pendek tiap-nya, isi informasinya tetap sama.": "The Funds Projection card on Home is more compact: the balance and upcoming-needs notes are condensed into one short line each, with the same information.", "Kuat (6 bulan atau lebih)": "Strong (6 months or more)", "Merchant baru di Tagihan: PLN dan PDAM (Tirta Dharma). Pilih lewat Merchant / Aplikasi di form Tagihan, logonya tampil di riwayat tagihan. Keduanya khusus Tagihan, tidak muncul di daftar merchant Pengeluaran.": "New merchants in Bills: PLN and PDAM (Tirta Dharma). Choose them via Merchant / App in the Bills form, and their logos show in the bill history. Both are Bills-only and do not appear in the Spending merchant list.", "Mode offline. Kamu tetap bisa mencatat transaksi": "Offline mode. You can still record transactions", "PENGHASILAN PASIF (DIVIDEN SAHAM) - sudah termasuk di Total Pemasukan": "PASSIVE INCOME (STOCK DIVIDENDS) - already included in Total Income", "Pakai stok memindahkan nilai barang dari persediaan menjadi beban.": "Using stock moves the item's value from inventory to expense.", "Pilih tanggal rencana belanja": "Choose the shopping plan date", "Proyeksi dana gagal": "Funds projection failed", "Rencana diduplikat dengan status baru": "Plan duplicated with a new status", "Sebagian rentang berada di tahun yang sudah diarsipkan, jadi saldo awal atau akhir berupa perkiraan.": "Part of the range is in an archived year, so the opening or closing balance is an estimate.", "Selisih lain (Dana Patungan, data lama, pembulatan)": "Other differences (Shared Funds, old data, rounding)", "Seluruh perubahan saldo terjelaskan oleh komponen di atas.": "The entire balance change is explained by the components above.", "Semua rekening sudah dicek": "All accounts have been checked", "Semua stok habis sudah ada di rencana.": "All out-of-stock items are already in a plan.", "Sisanya (kalau ada) dihitung uang pribadimu. Bisa beberapa kali beli instrumen berbeda dari titipan yang sama.": "The rest (if any) is counted as your personal money. You can buy different instruments several times from the same entrusted funds.", "Sudah dijual (dividen cum date masih bisa dicatat)": "Already sold (cum-date dividends can still be recorded)", "Tidak ada dana titipan aktif di rekening ini": "No active entrusted funds in this account", "Tidak ada item kategori ini di rencana mana pun.": "There are no items of this category in any plan.", "Tidak ada item yang perlu dibeli": "No items need to be bought", "Tidak ada koneksi. Perubahan disimpan di HP dan dikirim otomatis nanti": "No connection. Changes are saved on your phone and sent automatically later", "Tidak ada rekomendasi baru dari stok": "No new recommendations from stock", "Tidak ada tagihan bulan ini yang menggantung": "No pending bills this month", "Tidak dapat jatah, dana dilepas": "No allotment, funds released", "Titipan ini punya penjualan investasi di bulan yang sudah ditutup bukunya, jadi tidak bisa dihapus.": "This entrusted fund has an investment sale in a month that is already closed, so it cannot be deleted.", "Titipan ini sudah dijadikan hutang. Ubah lewat catatan Hutang-nya.": "This entrusted fund has been turned into a debt. Edit it through its Debt record.", "Titipan ini sudah dipakai membeli investasi, kolom bagian pemilik tidak boleh dikosongkan": "This entrusted fund has been used to buy investments, so the owner's share field cannot be left empty", "Total saldo semua rekening": "Total balance of all accounts", "rekening bertanda dana darurat": "accounts marked as emergency fund", "saldo likuid non-investasi, belum ada rekening bertanda dana darurat": "non-investment liquid balance, no account marked as emergency fund yet", "stok FIFO tidak konsisten": "FIFO stock is inconsistent", "sudah tidak dimiliki": "no longer owned", "− Dana titipan (uang orang lain)": "− Entrusted funds (other people's money)", "− Rekening yang tidak ikut": "− Excluded accounts", "- Tidak ada barang yang perlu dibeli saat ini": "- No items need to be bought right now", "- Tidak ada investasi yang masih dimiliki": "- No investments are still owned", "- Hutang, piutang, tagihan belum lunas, dan dana titipan memakai status saat ini, bukan status pada akhir periode.": "- Debts, receivables, unpaid bills, and entrusted funds use the current status, not the status at the end of the period.", "- Pembelian investasi hanya memindahkan uang ke rekening investasi, bukan pengeluaran.": "- Investment purchases only move money to the investment account, they are not spending.", " Skor masih sementara karena belum ada 3 bulan penuh data.": " The score is still provisional because there are not yet 3 full months of data.", " belum berakhir. Bulan berikutnya bisa ditutup setelah bulannya selesai.": " has not ended yet. The next month can be closed once that month is over.", " dari rencana ini?": " from this plan?", " sudah ada di rencana ini. Edit saja itemnya.": " is already in this plan. Just edit the item.", " rekening belum dicek sejak awal bulan ini": " accounts not checked since the start of this month", " rekening belum direkonsiliasi": " accounts not reconciled", " tagihan jatuh tempo bulan ini belum lunas": " bills due this month are not yet paid", " item ditambahkan dari rekomendasi stok": " items added from stock recommendations", " kategori masih dalam limit": " categories still within limit"};
+  var XA2 = {"Seberapa banyak pemasukan rutin yang tersisa setelah beban. Pembelian aset dan investasi tidak dihitung sebagai beban, jadi ikut terhitung sebagai sisa.":"How much of your regular income is left after expenses. Asset and investment purchases are not counted as expenses, so they count as money left over.","Investasi dihitung sebesar modalnya (untung/rugi yang belum terealisasi belum masuk). Semua tagihan yang belum lunas dihitung sebagai hutang, sedangkan Skor Kesehatan hanya menghitung yang sudah lewat jatuh tempo.":"Investments are valued at their cost (unrealized gains/losses are not included). All unpaid bills are counted as debt, whereas the Health Score only counts those already past due.","baru":"new","Ada penjualan investasi titipan ini di bulan yang sudah ditutup bukunya, jadi persentase bagi hasil tidak bisa diubah.": "This entrusted investment has a sale in a month that is already closed, so the profit-sharing percentage cannot be changed.", "Bagian titipan tidak boleh melebihi jumlah pembelian": "The entrusted portion cannot exceed the purchase amount", "Belum ada bulan yang bisa ditutup.": "No month can be closed yet.", "Belum ada dividen dicatat untuk saham ini.": "No dividends recorded for this stock yet.", "Belum ada item. Tambah dulu lewat Atur Limit.": "No items yet. Add some first via Set Limits.", "Belum ada koreksi": "No corrections yet", "Belum ada pengeluaran dalam 7 hari terakhir.": "No spending in the last 7 days.", "Belum ada pengeluaran di periode ini": "No spending in this period", "Belum ada rencana belanja. Tekan Buat Rencana untuk mulai.": "No shopping plans yet. Press Create Plan to start.", "Belum ada rencana yang menunggu bulan ini.": "No plans pending this month.", "Bukan uang keluar, saldo rekening tidak berubah": "Not money out, the account balance does not change", "Bulan ini belum bisa ditutup (harus berurutan dan sudah berakhir)": "This month cannot be closed yet (must be in order and already ended)", "Cakupan dana darurat memakai metode yang sama dengan Skor Kesehatan Keuangan, jadi tidak ikut berubah mengikuti rentang tanggal laporan.": "Emergency fund coverage uses the same method as the Financial Health Score, so it does not change with the report date range.", "Catat dulu pembelian saham di menu Pembelian Investasi (instrumen Saham, kolom Kode wajib diisi) supaya muncul di sini.": "First record the stock purchase in the Investment Purchase menu (Stock instrument, the Code field is required) so it appears here.", "Gagal mengunduh cadangan": "Failed to download the backup", "Hanya bulan terakhir yang bisa dibuka kuncinya": "Only the latest month can be unlocked", "Hanya yang wajib": "Only the must-haves", "Isi harga IPO per lembar": "Enter the IPO price per share", "Isi jumlah lot yang dipesan": "Enter the number of lots ordered", "Isi jumlah yang dialihkan": "Enter the amount diverted", "Isi jumlah yang dibeli": "Enter the quantity bought", "Isi jumlah yang direncanakan": "Enter the planned quantity", "Isi nama rencana dulu": "Enter a plan name first", "Isi perkiraan harga per satuan": "Enter the estimated price per unit", "Isi total bayar": "Enter the total paid", "Kartu Proyeksi Dana di Home dibuat lebih ringkas: catatan saldo dan kebutuhan ke depan dipadatkan jadi satu baris pendek tiap-nya, isi informasinya tetap sama.": "The Funds Projection card on Home is more compact: the balance and upcoming-needs notes are condensed into one short line each, with the same information.", "Kuat (6 bulan atau lebih)": "Strong (6 months or more)", "Merchant baru di Tagihan: PLN dan PDAM (Tirta Dharma). Pilih lewat Merchant / Aplikasi di form Tagihan, logonya tampil di riwayat tagihan. Keduanya khusus Tagihan, tidak muncul di daftar merchant Pengeluaran.": "New merchants in Bills: PLN and PDAM (Tirta Dharma). Choose them via Merchant / App in the Bills form, and their logos show in the bill history. Both are Bills-only and do not appear in the Spending merchant list.", "Mode offline. Kamu tetap bisa mencatat transaksi": "Offline mode. You can still record transactions", "PENDAPATAN INVESTASI (DIVIDEN & BUNGA) - sudah termasuk di Total Pemasukan": "INVESTMENT INCOME (DIVIDENDS & INTEREST) - already included in Total Income", "Pakai stok memindahkan nilai barang dari persediaan menjadi beban.": "Using stock moves the item's value from inventory to expense.", "Pilih tanggal rencana belanja": "Choose the shopping plan date", "Proyeksi dana gagal": "Funds projection failed", "Rencana diduplikat dengan status baru": "Plan duplicated with a new status", "Sebagian rentang berada di tahun yang sudah diarsipkan, jadi saldo awal atau akhir berupa perkiraan.": "Part of the range is in an archived year, so the opening or closing balance is an estimate.", "Selisih lain (Dana Patungan, data lama, pembulatan)": "Other differences (Shared Funds, old data, rounding)", "Seluruh perubahan saldo terjelaskan oleh komponen di atas.": "The entire balance change is explained by the components above.", "Semua rekening sudah dicek": "All accounts have been checked", "Semua stok habis sudah ada di rencana.": "All out-of-stock items are already in a plan.", "Sisanya (kalau ada) dihitung uang pribadimu. Bisa beberapa kali beli instrumen berbeda dari titipan yang sama.": "The rest (if any) is counted as your personal money. You can buy different instruments several times from the same entrusted funds.", "Sudah dijual (dividen cum date masih bisa dicatat)": "Already sold (cum-date dividends can still be recorded)", "Tidak ada dana titipan aktif di rekening ini": "No active entrusted funds in this account", "Tidak ada item kategori ini di rencana mana pun.": "There are no items of this category in any plan.", "Tidak ada item yang perlu dibeli": "No items need to be bought", "Tidak ada koneksi. Perubahan disimpan di HP dan dikirim otomatis nanti": "No connection. Changes are saved on your phone and sent automatically later", "Tidak ada rekomendasi baru dari stok": "No new recommendations from stock", "Tidak ada tagihan bulan ini yang menggantung": "No pending bills this month", "Tidak dapat jatah, dana dilepas": "No allotment, funds released", "Titipan ini punya penjualan investasi di bulan yang sudah ditutup bukunya, jadi tidak bisa dihapus.": "This entrusted fund has an investment sale in a month that is already closed, so it cannot be deleted.", "Titipan ini sudah dijadikan hutang. Ubah lewat catatan Hutang-nya.": "This entrusted fund has been turned into a debt. Edit it through its Debt record.", "Titipan ini sudah dipakai membeli investasi, kolom bagian pemilik tidak boleh dikosongkan": "This entrusted fund has been used to buy investments, so the owner's share field cannot be left empty", "Total saldo semua rekening": "Total balance of all accounts", "rekening bertanda dana darurat": "accounts marked as emergency fund", "saldo likuid non-investasi, belum ada rekening bertanda dana darurat": "non-investment liquid balance, no account marked as emergency fund yet", "stok FIFO tidak konsisten": "FIFO stock is inconsistent", "sudah tidak dimiliki": "no longer owned", "− Dana titipan (uang orang lain)": "− Entrusted funds (other people's money)", "− Rekening yang tidak ikut": "− Excluded accounts", "- Tidak ada barang yang perlu dibeli saat ini": "- No items need to be bought right now", "- Tidak ada investasi yang masih dimiliki": "- No investments are still owned", "- Hutang, piutang, tagihan belum lunas, dan dana titipan memakai status saat ini, bukan status pada akhir periode.": "- Debts, receivables, unpaid bills, and entrusted funds use the current status, not the status at the end of the period.", "- Pembelian investasi hanya memindahkan uang ke rekening investasi, bukan pengeluaran.": "- Investment purchases only move money to the investment account, they are not spending.", " Skor masih sementara karena belum ada 3 bulan penuh data.": " The score is still provisional because there are not yet 3 full months of data.", " belum berakhir. Bulan berikutnya bisa ditutup setelah bulannya selesai.": " has not ended yet. The next month can be closed once that month is over.", " dari rencana ini?": " from this plan?", " sudah ada di rencana ini. Edit saja itemnya.": " is already in this plan. Just edit the item.", " rekening belum dicek sejak awal bulan ini": " accounts not checked since the start of this month", " rekening belum direkonsiliasi": " accounts not reconciled", " tagihan jatuh tempo bulan ini belum lunas": " bills due this month are not yet paid", " item ditambahkan dari rekomendasi stok": " items added from stock recommendations", " kategori masih dalam limit": " categories still within limit"};
   for(var kA2 in XA2) if(!(kA2 in D)) D[kA2]=XA2[kA2];
   /* ===== Terjemahan tambahan (tahap 4: perluasan cakupan) ===== */
-  var XB1 = {"Kelola Lokasi":"Manage Locations","Saldo bebas ›": "Free balance ›", "Saldo bebas setelah rencana": "Free balance after plans", "Saldo bebas setelah rencana belanja dan target nabung": "Free balance after shopping plans and savings goals", "Rencana Belanja": "Shopping Plans", "Susun & cek anggaran": "Build & check the budget", "Listrik, internet, dll": "Electricity, internet, etc.", "Penghasilan pasif": "Passive income", "Urunan bersama": "Shared contributions", "Ternak & kebun": "Livestock & garden", "Animasi dashboard": "Dashboard animation", "Dashboard ringkas": "Compact dashboard", "Animasi: Hidup": "Animation: On", "Kelompokkan berdasarkan": "Group by", "Cara kerjanya": "How it works", "1. Susun.": "1. Build.", "2. Beri prioritas.": "2. Set priorities.", "3. Cek.": "3. Check.", "4. Belanja.": "4. Shop.", "IPO Saham": "Stock IPO", "+ Pesan IPO": "+ Place IPO Order", "Pesan IPO Saham": "Place Stock IPO Order", "Kode saham": "Stock code", "Pesan": "Place Order", "Hasil Penjatahan IPO": "IPO Allotment Result", "Pesanan IPO": "IPO order", "Batalkan pesanan IPO": "Cancel IPO order", "satuan": "unit", "Khusus": "Special", "Saham (bonus)": "Stock (bonus)", "Cara Hitung": "Calculation Method", "Kepemilikan saat cum date": "Holdings on cum date", "Ringkas (1–2 halaman)": "Brief (1–2 pages)", "Palet warna": "Color palette", "Palet": "Palette", "Penjelasan": "Explanation", "Merk": "Brand", "Merk (opsional)": "Brand (optional)", "Nama barang": "Item name", "Instrumen Investasi (saham, emas, dll)": "Investment Instrument (stocks, gold, etc.)", "Prioritas": "Priority", "Wajib (kebutuhan pokok)": "Must (basic needs)", "Perlu (sebaiknya tercapai)": "Need (should be achieved)", "Perlu (sebaiknya dibeli)": "Need (should be bought)", "Investasi / Autodebet SIP": "Investment / SIP Autodebit", "SIP hanya dipotong dari": "SIP is only deducted from the", "rekening investasi/sekuritas. Kalau Freshmoney Rp0, kurang dari nominal SIP, atau sedang tertahan untuk IPO, pemotongan otomatis pada tanggal itu": "investment/brokerage account. If Freshmoney is Rp0, less than the SIP amount, or held for an IPO, the automatic deduction on that date is", "digagalkan": "cancelled", "(tidak dicatat) dan kamu diberi tahu.": "(not recorded) and you will be notified.", "Filter Status": "Filter by Status", "Arsip": "Archive", "Jumlah yang Gagal Panen": "Failed Harvest Quantity", "→ Kesehatan,": "→ Health,", "→ Perawatan Diri,": "→ Personal Care,", "Kartu ›": "Cards ›", "Login Google butuh internet. Coba lagi setelah online.": "Google sign-in needs internet. Try again once you are online.", "Hapus foto sampul?": "Remove the cover photo?", "Ditandai sudah diganti": "Marked as replaced", "Bagian pemilik harus antara 0 dan 100": "The owner's share must be between 0 and 100", "Daftar disalin": "List copied", "Titipan tidak valid": "Invalid held fund", "Nama barang tidak boleh kosong": "Item name cannot be empty", "Isi nama barang dulu": "Enter the item name first", "Isi jumlah yang gagal panen": "Enter the failed harvest quantity", "Pilih item dulu": "Choose an item first", "Pilih platform/sekuritas dulu": "Choose a platform/broker first", "Isi jumlah lot yang didapat (0 kalau tidak dapat)": "Enter the lots received (0 if none)", "Sumber dana SIP harus rekening investasi/sekuritas (Freshmoney)": "The SIP funding source must be an investment/brokerage account (Freshmoney)", "Isi kode/nama produk dulu (cth: Bibit Pasar Uang)": "Enter the product code/name first (e.g. Bibit Money Market)", "Memproses…": "Processing…", "Kelola Target": "Manage Goals", "Perbarui Dividen": "Update Dividend", "Edit Dividen": "Edit Dividend"};
+  var XB1 = {"Kelola Lokasi":"Manage Locations","Saldo bebas ›": "Free balance ›", "Saldo bebas setelah rencana": "Free balance after plans", "Saldo bebas setelah rencana belanja dan target nabung": "Free balance after shopping plans and savings goals", "Rencana Belanja": "Shopping Plans", "Susun & cek anggaran": "Build & check the budget", "Listrik, internet, dll": "Electricity, internet, etc.", "Penghasilan pasif": "Passive income", "Urunan bersama": "Shared contributions", "Ternak & kebun": "Livestock & garden", "Animasi dashboard": "Dashboard animation", "Dashboard ringkas": "Compact dashboard", "Animasi: Hidup": "Animation: On", "Kelompokkan berdasarkan": "Group by", "Cara kerjanya": "How it works", "1. Susun.": "1. Build.", "2. Beri prioritas.": "2. Set priorities.", "3. Cek.": "3. Check.", "4. Belanja.": "4. Shop.", "IPO Saham": "Stock IPO", "+ Pesan IPO": "+ Place IPO Order", "Pesan IPO Saham": "Place Stock IPO Order", "Kode saham": "Stock code", "Pesan": "Place Order", "Hasil Penjatahan IPO": "IPO Allotment Result", "Pesanan IPO": "IPO order", "Batalkan pesanan IPO": "Cancel IPO order", "satuan": "unit", "Khusus": "Special", "Saham (bonus)": "Stock (bonus)", "Cara Hitung": "Calculation Method", "Kepemilikan saat cum date": "Holdings on cum date", "Ringkas (1–2 halaman)": "Brief (1–2 pages)", "Palet warna": "Color palette", "Palet": "Palette", "Penjelasan": "Explanation", "Merk": "Brand", "Merk (opsional)": "Brand (optional)", "Nama barang": "Item name", "Instrumen Investasi (saham, emas, dll)": "Investment Instrument (stocks, gold, etc.)", "Prioritas": "Priority", "Wajib (kebutuhan pokok)": "Must (basic needs)", "Perlu (sebaiknya tercapai)": "Need (should be achieved)", "Perlu (sebaiknya dibeli)": "Need (should be bought)", "Investasi / Autodebet SIP": "Investment / SIP Autodebit", "SIP hanya dipotong dari": "SIP is only deducted from the", "rekening investasi/sekuritas. Kalau Freshmoney Rp0, kurang dari nominal SIP, atau sedang tertahan untuk IPO, pemotongan otomatis pada tanggal itu": "investment/brokerage account. If Freshmoney is Rp0, less than the SIP amount, or held for an IPO, the automatic deduction on that date is", "digagalkan": "cancelled", "(tidak dicatat) dan kamu diberi tahu.": "(not recorded) and you will be notified.", "Filter Status": "Filter by Status", "Arsip": "Archive", "Jumlah yang Gagal Panen": "Failed Harvest Quantity", "→ Kesehatan,": "→ Health,", "→ Perawatan Diri,": "→ Personal Care,", "Kartu ›": "Cards ›", "Login Google butuh internet. Coba lagi setelah online.": "Google sign-in needs internet. Try again once you are online.", "Hapus foto sampul?": "Remove the cover photo?", "Ditandai sudah diganti": "Marked as replaced", "Bagian pemilik harus antara 0 dan 100": "The owner's share must be between 0 and 100", "Daftar disalin": "List copied", "Titipan tidak valid": "Invalid held fund", "Nama barang tidak boleh kosong": "Item name cannot be empty", "Isi nama barang dulu": "Enter the item name first", "Isi jumlah yang gagal panen": "Enter the failed harvest quantity", "Pilih item dulu": "Choose an item first", "Pilih platform/sekuritas dulu": "Choose a platform/broker first", "Isi jumlah lot yang didapat (0 kalau tidak dapat)": "Enter the lots received (0 if none)", "Sumber dana SIP harus rekening investasi/sekuritas (Freshmoney)": "The SIP funding source must be an investment/brokerage account (Freshmoney)", "Isi kode/nama produk dulu (cth: Bibit Pasar Uang)": "Enter the product code/name first (e.g. Bibit Money Market)", "Memproses…": "Processing…", "Kelola Target": "Manage Goals", "Perbarui Dividen": "Update Dividend", "Edit Dividen": "Edit Dividend", "Pendapatan Investasi": "Investment Income", "Riwayat Pendapatan Investasi": "Investment Income History", "Instrumen": "Instrument", "Kode Saham": "Stock Code", "Belum ada pendapatan investasi dicatat.": "No investment income recorded yet."};
   for(var kB1 in XB1) if(!(kB1 in D)) D[kB1]=XB1[kB1];
   var XRK = {"Rekening lain": "Other accounts", "Pengeluaran Aset & Stok": "Asset & Stock Spending", "Uang yang dipakai membeli aset dan stok pada periode ini, dipisah per jenis. Tidak termasuk pemakaian stok.": "Money spent buying assets and stock in this period, split by type. Excludes stock usage.", "Pengingat Dividen": "Dividend Reminders", "Catat tanggal dividen saham yang akan datang. Pengingatnya muncul di Beranda 7 hari sebelumnya.": "Record upcoming stock dividend dates. The reminder shows on Home 7 days before.", "Tambah Pengingat": "Add Reminder", "Cum date (batas akhir beli)": "Cum date (last day to buy)", "Tanggal pembayaran": "Payment date", "Dividen per Lembar (Rp, opsional)": "Dividend per Share (Rp, optional)", "Simpan Pengingat": "Save Reminder", "Dividen": "Dividend", "Rekening tertaut: belum dipilih": "Linked account: not set", "Kalkulator": "Calculator", "Tutup Rekening": "Close Account", "Buka Kembali": "Reopen", "Rekening Ditutup": "Closed Accounts", "Tambah dari Daftar": "Add from List", "Pilih rekening yang baru kamu pakai.": "Choose the accounts you have just started using.", "Rekening apa saja yang kamu pakai?": "Which accounts do you use?", "Pilih yang kamu punya saja supaya pilihan rekening tidak penuh. Bisa ditambah lagi nanti di Atur → Kelola Rekening.": "Pick only the ones you have so the account choices stay tidy. You can add more later in Settings → Manage Accounts.", "Rekening lain (opsional, pisahkan dengan koma)": "Other accounts (optional, separated by commas)", "Pakai Semua": "Use All", "Mulai": "Start", "Pindahkan saldo ke": "Move balance to", "Cash / Tunai": "Cash", "Batal": "Cancel"};
   for(var kRK in XRK) if(!(kRK in D)) D[kRK]=XRK[kRK];
@@ -26566,7 +26645,7 @@ if(document.readyState==='loading'){
   /* ===== Terjemahan tambahan (tahap 7): hasil audit cakupan bahasa Inggris ===== */
   (function(extra){ for(var k in extra) D[k]=extra[k]; })({"1 lot = 100 lembar": "1 lot = 100 shares", "Aset Inventaris yang Dirawat / Di-upgrade": "Inventory Assets Being Maintained / Upgraded", "Bagi tagihan": "Split bill", "Begitu target lunas, otomatis tercatat di Catatan Perbaikan aset tersebut dan sebagai pengeluaran Maintenance, dibayar dari kantong tabungan.": "Once the target is fully paid, it is automatically recorded in that asset's Maintenance Log and as a Maintenance expense, paid from the savings pocket.", "Ekonomis": "Economy", "Standar": "Standard", "Hutang & tagihan ›": "Debts & bills ›", "Jadikan Hutang": "Make it a Debt", "Jenis Biaya": "Expense Type", "Kembali ke Rekonsiliasi": "Back to Reconciliation", "Per lembar": "Per share", "Perawatan (biaya saja, nilai aset tetap)": "Maintenance (cost only, asset value unchanged)", "Perawatan / Upgrade Aset Inventaris": "Inventory Asset Maintenance / Upgrade", "Perawatan/Upgrade Aset": "Asset Maintenance/Upgrade", "Rencana melunasi hutang & tagihan": "Plan to pay off debts & bills", "Sesekali": "Occasionally", "Setiap hari": "Every day", "Skor keuangan": "Financial score", "Tagihan & Target": "Bills & Targets", "Tempel jawaban AI di sini...": "Paste the AI's answer here...", "Transaksi Terbesar": "Largest Transactions", "Upgrade (menambah Estimasi Harga Wajar aset)": "Upgrade (increases the asset's Estimated Fair Price)", "cth: 233,5": "e.g. 233.5", "cth: 4": "e.g. 4", "cth: 5": "e.g. 5", "cth: 50": "e.g. 50", "cth: BBCA": "e.g. BBCA", "cth: BBCA, Emas Antam, Simpanan Wajib": "e.g. BBCA, Antam Gold, Mandatory Savings", "cth: GOTO": "e.g. GOTO", "cth: Paseo": "e.g. Paseo", "cth: Tissue": "e.g. Tissue", "cth: dividen final tahun buku 2025": "e.g. final dividend for fiscal year 2025", "cth: tukang loak": "e.g. scrap dealer", "ekor / kg / pohon": "head / kg / tree", "Rata-rata = total ÷ jumlah hari dalam periode (semua hari dihitung, bukan hanya hari yang ada transaksi).": "Average = total ÷ number of days in the period (all days are counted, not only days with transactions).", "Aset inventaris": "Inventory assets", "Beban operasional per akun": "Operating expenses per account", "Pendapatan per akun": "Income per account", "Catatan kualitas data": "Data quality notes", "Dalam limit": "Within limit", "Dipakai": "Used", "Domain situs ini belum diizinkan di Firebase (Authentication > Settings > Authorized domains)": "This site's domain is not yet authorized in Firebase (Authentication > Settings > Authorized domains)", "Email baru sama dengan email saat ini": "The new email is the same as the current email", "Isi email baru dulu": "Enter the new email first", "Hapus semua cadangan": "Delete all backups", "Ya, Hapus Semua": "Yes, Delete All", "Kategori ini default-nya tidak menyusut (0%). Isi umur ekonomis kalau mau tetap disusutkan.": "This category does not depreciate by default (0%). Enter a useful life if you still want it depreciated.", "Koreksi saldo (hasil rekonsiliasi)": "Balance correction (reconciliation result)", "Login Google belum diaktifkan di Firebase (Authentication > Sign-in method)": "Google sign-in is not yet enabled in Firebase (Authentication > Sign-in method)", "Nilai Pasar (Rp)": "Market Value (Rp)", "Nilai buku sekarang": "Current book value", "Nilai residu melebihi harga beli, dianggap sama dengan harga beli.": "Residual value exceeds the purchase price, so it is treated as equal to the purchase price.", "Nilai residu tidak boleh melebihi harga beli": "Residual value cannot exceed the purchase price", "Penyesuaian Nilai (Rp)": "Value Adjustment (Rp)", "Per tahun": "Per year", "0 (kosong = 0)": "0 (empty = 0)", "Persentase penyusutan harus 0 sampai 100": "Depreciation percentage must be between 0 and 100", "Pilih aset inventaris dulu": "Choose an inventory asset first", "Pilih aset inventaris yang mau dirawat/di-upgrade dulu": "Choose the inventory asset to maintain/upgrade first", "Pilih aset inventaris...": "Choose inventory asset...", "Pinjaman berjalan": "Ongoing loans", "Tanggal pembelian tidak boleh di masa depan": "Purchase date cannot be in the future", "Terakhir dipakai": "Last used", "Umur ekonomis tidak boleh negatif": "Useful life cannot be negative"});
   /* ===== Terjemahan tambahan (tahap 8): audit mendalam, label campur Indonesia-Inggris ===== */
-  (function(extra){ for(var k in extra) D[k]=extra[k]; })({"Good Morning, Tamu": "Good Morning, Guest", "Tamu": "Guest", "Pribadi": "Personal", "(ada pengeluaran melebihi stok tercatat)": "(spending exceeds recorded stock)", "(bagian Hutang/Piutang/Tagihan)": "(Debts/Receivables/Bills section)", "(bagian Saldo per jenis rekening)": "(Balance by account type section)", "(bagian Saldo per jenis rekening, kekayaan bersih, dan catatan arsip)": "(Balance by account type, net worth, and archive notes section)", "(dibatalkan)": "(cancelled)", "(dicatat sebagai transfer)": "(recorded as a transfer)", "(diproyeksikan)": "(projected)", "(investasi, mengendap, dll)": "(investments, idle funds, etc.)", "(isi Tanggal Pembelian atau Tahun Perolehan agar bisa dihitung)": "(fill in Purchase Date or Acquisition Year so it can be calculated)", "(kewajiban, ikut dikembalikan)": "(liabilities, also returned)", "(otomatis)": "(automatic)", "(pemakaian mungkin kurang dicatat)": "(usage may be under-recorded)", "(stok awal impor, bernilai Rp0)": "(imported opening stock, valued at Rp0)", "(tidak ada penghasilan rutin tercatat, rasio tidak dihitung)": "(no regular income recorded, ratio not calculated)", "(tulis pertanyaanmu di kolom Pertanyaan)": "(write your question in the Question field)", "(umur ekonomis/persentase 0)": "(useful life/percentage 0)", "5 Pemasukan Terbesar": "5 Largest Income", "5 Pengeluaran Terbesar": "5 Largest Expenses", "Akumulasi susut": "Accumulated depreciation", "Arsip tersimpan": "Archive saved", "Arus Kas Bersih": "Net Cash Flow", "Arus kas pendanaan & pihak ketiga": "Financing & third-party cash flow", "Aset inventaris atau catatan perbaikan untuk target ini tidak ditemukan (aset dijual/dihapus, atau catatannya dihapus). Tekan Edit, pilih aset lagi, lalu simpan agar biayanya tercatat ulang.": "The inventory asset or repair record for this target was not found (the asset was sold/deleted, or its record was deleted). Tap Edit, choose the asset again, then save so the cost is recorded again.", "Awal titipan": "Held funds start", "Beban (pengeluaran umum & tagihan)": "Expenses (general spending & bills)", "Beban Operasional": "Operating Expenses", "Bebas kewajiban": "No liabilities", "Belum ada item. Tambah item atau ambil dari rekomendasi stok.": "No items yet. Add an item or take one from the stock recommendations.", "Bilangan bulat.": "Whole number.", "Bruto (Rp)": "Gross (Rp)", "Buat kantong": "Create pocket", "Cara membaca angka": "How to read the numbers", "Cara membuat Client ID": "How to create a Client ID", "Cara membuat Client ID ›": "How to create a Client ID ›", "Cicilan bulanan": "Monthly installments", "Cth: Gaji": "e.g. Salary", "Cth: Sewa": "e.g. Rent", "Cukup (3–6 bulan)": "Adequate (3–6 months)", "Dana darurat sudah dikurangi saldo mengendap, dana titipan aktif, dan dana target tabungan aktif di rekening itu (rekening hybrid: hanya kantong tabungannya). Jumlah bulan dihitung terhadap pengeluaran bulanan = rata-rata beban operasional + cicilan hutang bulanan.": "The emergency fund is already reduced by idle balance, active held funds, and active savings target funds in that account (hybrid account: only its savings pocket). The number of months is calculated against monthly spending = average operating expenses + monthly debt installments.", "Dari titipan": "From held funds", "Dari total saldo": "From total balance", "Dasar Penyusutan": "Depreciation Basis", "Dasar hitung": "Basis of calculation", "Dialihkan": "Redirected", "Dijadikan Hutang": "Converted to Debt", "Dijadikan hutang": "Converted to debt", "Dimiliki:": "Owned:", "Dipindah ke": "Moved to", "Dividen bersih": "Net dividends", "Estimasi (Rp)": "Estimate (Rp)", "Foto sampul dihapus": "Cover photo removed", "Gambar QR (rumus IMAGE)": "QR image (IMAGE formula)", "Garis lurus": "Straight-line", "usia pakai": "useful life", "Hasil Jual Sisa": "Proceeds from Sale of Remainder", "Hasil Jual Sisa Rusak (Rp)": "Proceeds from Sale of Damaged Remainder (Rp)", "Hasil penjualan aset & stok": "Asset & stock sale proceeds", "Hewan / ternak": "Animals / livestock", "Hubungkan Drive": "Connect Drive", "Hutang & tagihan: tambahan (pelunasan) bersih": "Debts & bills: net additions (repayments)", "Hutang / pendapatan setahun": "Debt / annual income", "Investasi / SIP": "Investment / SIP", "Jenis biaya": "Expense type", "Kembali ke pengaturan rekomendasi": "Back to recommended settings", "Kembalikan": "Restore", "Kemungkinan uang titipan ikut terpakai atau sudah dipindah tanpa dicatat. Pindahkan lokasi titipan lewat Transfer (Pindahkan titipan) atau menu Pindah rekening, atau ganti uangnya. Kalau uangnya terpakai atau dipinjam, catat lewat Jejak uang supaya kelihatan ke mana perginya.": "The held funds may have been spent or moved without being recorded. Move the held funds' location via Transfer (Move held funds) or the Move account menu, or replace the money. If the money was spent or lent out, record it via Money trail so you can see where it went.", "Kenaikan (penurunan) kas bersih": "Net increase (decrease) in cash", "Kerugian Bersih": "Net Loss", "Kode undangan disalin": "Invite code copied", "Kode undangan:": "Invite code:", "Kurang (di bawah acuan 3 bulan)": "Low (below the 3-month benchmark)", "Lainnya (piutang, hutang, tagihan, investasi)": "Other (receivables, debts, bills, investments)", "Lunasi hutang": "Pay off debts", "Memuat arsip...": "Loading archive...", "Menghapus cadangan...": "Deleting backup...", "Menyiapkan arsip...": "Preparing archive...", "Menyinkronkan perubahan...": "Syncing changes...", "Menu Utama": "Main Menu", "Modal awal otomatis dari porsi harga beli biji yang dipakai (biji panen sendiri = Rp0). Tidak memotong saldo lagi.": "Opening capital is set automatically from the share of the seed purchase price that was used (self-harvested seeds = Rp0). It no longer deducts from the balance.", "Nama ini dipakai untuk menyapamu di dalam aplikasi. Akunmu tersimpan di server, jadi bisa dipakai di HP lain juga.": "This name is used to greet you in the app. Your account is stored on the server, so you can use it on other phones too.", "Neto (Rp)": "Net (Rp)", "Pakai rekomendasi": "Use recommendation", "Pakai sekarang": "Use now", "Pembelian ini sudah dipakai penjualan produk yang sama, jadi portofolio bisa jadi minus. Sebaiknya hapus penjualannya dulu.": "This purchase has already been used by a sale of the same product, so the portfolio could go negative. It's best to delete the sale first.", "Pemasukan (di luar penjualan aset & stok)": "Income (excluding asset & stock sales)", "Pemasukan per sumber": "Income by source", "Pemasukan rutin (tanpa jual aset dan keuntungan investasi)": "Regular income (excluding asset sales and investment gains)", "Pembanding": "Comparison", "Pembelian aset (inventaris, aset biologis, investasi)": "Asset purchases (inventory, biological assets, investments)", "Pembelian stok (belanja item)": "Stock purchases (item shopping)", "Pembelian stok periode ini": "Stock purchases this period", "Pembelian stok periode": "Stock purchases this period", "Pembelian terakhir:": "Last purchase:", "Penarikan tercatat": "Withdrawal recorded", "Pengalihan dicatat": "Redirect recorded", "Pengeluaran melebihi stok tercatat sebesar": "Spending exceeds recorded stock by", "Pengeluaran split metode bayar diperbarui": "Split spending payment method updated", "Pengeluaran terbesar": "Largest expense", "Pengeluaran terbesar:": "Largest expense:", "Pengeluaran umum per jenis": "General spending by type", "Penghasilan Pasif (Dividen)": "Passive Income (Dividends)", "Penilaian (acuan umum 3–6 bulan)": "Assessment (general benchmark 3–6 months)", "Penjatahan": "Allocation", "Perbaikan": "Repairs", "Perkiraan": "Estimate", "Perkiraan total:": "Estimated total:", "Persentase manual": "Manual percentage", "Piutang dari jual": "Receivable from sale", "Piutang: pemberian (penerimaan) bersih": "Receivables: net lending (collections)", "Porsi & konsistensi": "Share & consistency", "Portofolio investasi": "Investment portfolio", "Pratinjau & Arsipkan": "Preview & Archive", "Pulsa Dijual": "Credit Sold", "Pulsa dijual": "Credit sold", "Putuskan Sambungan": "Disconnect", "Proyeksi memakai saldo hari ini dan belum menghitung pemasukan atau pengeluaran rutin yang akan datang.": "The projection uses today's balance and does not yet account for upcoming regular income or spending.", "RINGKASAN": "SUMMARY", "Rasio menabung": "Savings ratio", "Rata-rata per bulan, periode ini": "Average per month, this period", "Rata-rata semua kategori": "Average of all categories", "Realisasi": "Actual", "Rekomendasi:": "Recommendation:", "Rendah (kurang dari 1 bulan)": "Low (less than 1 month)", "Rincian terpakai 30 hari": "30-day usage breakdown", "Ringkasan arus kas": "Cash flow summary", "Rugi Ditanggung Pemilik Titipan": "Loss Borne by Held-Funds Owner", "Saldo dana patungan": "Split fund balance", "Setor ke patungan": "Deposit to split fund", "Setor bareng": "Deposit together", "Saldo rekening berkurang sebesar jumlah titipan": "Account balance decreases by the held funds amount", "Salinan data akunmu disimpan otomatis di server tiap 7 hari (kalau ada perubahan), dan sebelum arsip atau pulihkan. Disimpan": "A copy of your account data is saved automatically on the server every 7 days (if there are changes), and before archiving or restoring. Stored", "Selisih Kurs": "Exchange Difference", "Semua cadangan dihapus": "All backups deleted", "Setor / Tarik": "Deposit / Withdraw", "Setoran tercatat": "Deposit recorded", "Simulasi Penyusutan": "Depreciation Simulation", "Simulasi:": "Simulation:", "Sisa / Lebih": "Remaining / Excess", "Skor Kesehatan Keuangan": "Financial Health Score", "Skor kesehatan": "Health score", "Skor dihitung dari kondisi saat ini (3 bulan penuh terakhir sampai hari ini), bukan dari rentang tanggal laporan.": "The score is calculated from current conditions (the last 3 full months up to today), not from the report date range.", "Skor masih sementara karena belum ada 3 bulan penuh data.": "The score is still provisional because there are not yet 3 full months of data.", "Subtotal (sudah termasuk di Total Pemasukan)": "Subtotal (already included in Total Income)", "Sumber lain": "Other sources", "Susun strategi melunasi hutang, tagihan, dan cicilanku: urutan prioritas pelunasan, berapa yang sebaiknya dibayar tiap bulan dari penghasilanku, dan apa yang perlu dikurangi agar bisa lunas lebih cepat. Jangan menyarankan hutang baru.": "Build a strategy to pay off my debts, bills, and installments: the priority order for repayment, how much I should pay each month from my income, and what I need to cut back on to pay them off faster. Do not suggest new debt.", "Tagihan jatuh tempo": "Bills due", "Tagihan per jenis": "Bills by type", "Tagihan yang belum dibayar dicatat sebagai beban, lalu dikoreksi di baris hutang & tagihan. Perpindahan uang antar rekening (termasuk ke rekening investasi) tidak mengubah total saldo.": "Unpaid bills are recorded as expenses, then corrected in the debts & bills line. Moving money between accounts (including to investment accounts) does not change the total balance.", "Tanaman / kebun": "Plants / garden", "Tanaman hias": "Ornamental plants", "Tanpa limit": "No limit", "Tanya sendiri": "Ask your own", "Tetap Transfer": "Transfer Anyway", "Tidak ada file dipilih": "No file chosen", "Tidak ada item yang bisa disarankan ditunda (semuanya berprioritas Wajib atau bukan dari rekening yang kurang). Tambah dana, pindahkan sumber dana, atau ubah rencana lain di rekening yang sama.": "No items can be suggested for postponement (all are Mandatory priority or not from the short account). Add funds, move the funding source, or change other plans in the same account.", "Tidak ada poin aksi terdeteksi. Jawaban tetap bisa disimpan sebagai catatan.": "No action points detected. The answer can still be saved as a note.", "Tidak ada transaksi bertanggal jauh ke depan": "No transactions dated far in the future", "Tidak ada transaksi pada periode ini.": "No transactions in this period.", "Titik terakhir grafik Net Worth = nilai hari ini": "The last point on the Net Worth chart = today's value", "Tulis pertanyaanmu": "Write your question", "Umur Ekonomis (th)": "Useful Life (yrs)", "Umur ekonomis": "Useful life", "Untung Bersih": "Net Profit", "Versi ringkas": "Compact version", "Ya, Arsipkan": "Yes, Archive", "Ya, Batalkan": "Yes, Cancel", "Ya, Bersihkan": "Yes, Clear", "Ya, Kembalikan": "Yes, Restore", "Ya, Pakai": "Yes, Use", "Ya, Pulihkan": "Yes, Restore", "• Nilai kerugian": "• Loss value", "• Selisih kurs": "• Exchange difference", "• Untung/rugi": "• Profit/loss", "• otomatis": "• automatic", "• rencana": "• planned", "• dipesan": "• ordered", "• titipan": "• held funds", "• sekitar": "• approx.", "• selisih": "• difference", "• sisa tunai": "• remaining cash", "• belum termasuk upgrade": "• excludes upgrades", "• lot belum dicatat": "• lots not yet recorded", "• hasil terealisasi": "• realized proceeds", "• Sisa terjual": "• Remainder sold", "• kurs efektif rata-rata": "• average effective rate", "⚠️ Lewat budget": "⚠️ Over budget", "⚠ Pemotongan": "⚠ Deduction", "Hanya item yang punya tanggal jatuh tempo. Jumlah memakai sisa yang belum dibayar.": "Only items with a due date. The amount uses the unpaid remainder.", "Isi satuannya juga (ekor, kg, pohon, ...)": "Fill in the unit too (head, kg, trees, ...)", "Rasio Menabung": "Savings Ratio", "Rasio Hutang": "Debt Ratio", "Dana Darurat": "Emergency Fund", "vs periode sebelumnya": "vs previous period", "vs awal periode": "vs start of period", "vs akhir tahun lalu": "vs end of last year", "estimasi": "estimate", "Kewajiban": "Liabilities", "Animasi mati": "Animations off", "Ungu": "Purple", "Senja": "Dusk", "Samudra": "Ocean", "Hutan": "Forest", "Permen": "Candy", "Mawar": "Rose", "Ringkas": "Compact", "Aktifkan": "Activate", "Apakah keuanganku sehat?": "Is my finance healthy?", "Cek pengeluaran": "Check spending", "Kenapa boros?": "Why am I overspending?", "Berapa bisa menabung?": "How much can I save?", "Susun anggaran": "Build a budget", "Cari pemborosan & cara hemat": "Find waste & ways to save", "Dana darurat & target": "Emergency fund & targets", "Evaluasi anggaran belanja": "Evaluate shopping budget", "Urutan & strategi bayar": "Payment order & strategy", "Tutup Buku": "Close Books", "Hasil": "Results"});
+  (function(extra){ for(var k in extra) D[k]=extra[k]; })({"Good Morning, Tamu": "Good Morning, Guest", "Tamu": "Guest", "Pribadi": "Personal", "(ada pengeluaran melebihi stok tercatat)": "(spending exceeds recorded stock)", "(bagian Hutang/Piutang/Tagihan)": "(Debts/Receivables/Bills section)", "(bagian Saldo per jenis rekening)": "(Balance by account type section)", "(bagian Saldo per jenis rekening, kekayaan bersih, dan catatan arsip)": "(Balance by account type, net worth, and archive notes section)", "(dibatalkan)": "(cancelled)", "(dicatat sebagai transfer)": "(recorded as a transfer)", "(diproyeksikan)": "(projected)", "(investasi, mengendap, dll)": "(investments, idle funds, etc.)", "(isi Tanggal Pembelian atau Tahun Perolehan agar bisa dihitung)": "(fill in Purchase Date or Acquisition Year so it can be calculated)", "(kewajiban, ikut dikembalikan)": "(liabilities, also returned)", "(otomatis)": "(automatic)", "(pemakaian mungkin kurang dicatat)": "(usage may be under-recorded)", "(stok awal impor, bernilai Rp0)": "(imported opening stock, valued at Rp0)", "(tidak ada penghasilan rutin tercatat, rasio tidak dihitung)": "(no regular income recorded, ratio not calculated)", "(tulis pertanyaanmu di kolom Pertanyaan)": "(write your question in the Question field)", "(umur ekonomis/persentase 0)": "(useful life/percentage 0)", "5 Pemasukan Terbesar": "5 Largest Income", "5 Pengeluaran Terbesar": "5 Largest Expenses", "Akumulasi susut": "Accumulated depreciation", "Arsip tersimpan": "Archive saved", "Arus Kas Bersih": "Net Cash Flow", "Arus kas pendanaan & pihak ketiga": "Financing & third-party cash flow", "Aset inventaris atau catatan perbaikan untuk target ini tidak ditemukan (aset dijual/dihapus, atau catatannya dihapus). Tekan Edit, pilih aset lagi, lalu simpan agar biayanya tercatat ulang.": "The inventory asset or repair record for this target was not found (the asset was sold/deleted, or its record was deleted). Tap Edit, choose the asset again, then save so the cost is recorded again.", "Awal titipan": "Held funds start", "Beban (pengeluaran umum & tagihan)": "Expenses (general spending & bills)", "Beban Operasional": "Operating Expenses", "Bebas kewajiban": "No liabilities", "Belum ada item. Tambah item atau ambil dari rekomendasi stok.": "No items yet. Add an item or take one from the stock recommendations.", "Bilangan bulat.": "Whole number.", "Bruto (Rp)": "Gross (Rp)", "Buat kantong": "Create pocket", "Cara membaca angka": "How to read the numbers", "Cara membuat Client ID": "How to create a Client ID", "Cara membuat Client ID ›": "How to create a Client ID ›", "Cicilan bulanan": "Monthly installments", "Cth: Gaji": "e.g. Salary", "Cth: Sewa": "e.g. Rent", "Cukup (3–6 bulan)": "Adequate (3–6 months)", "Dana darurat sudah dikurangi saldo mengendap, dana titipan aktif, dan dana target tabungan aktif di rekening itu (rekening hybrid: hanya kantong tabungannya). Jumlah bulan dihitung terhadap pengeluaran bulanan = rata-rata beban operasional + cicilan hutang bulanan.": "The emergency fund is already reduced by idle balance, active held funds, and active savings target funds in that account (hybrid account: only its savings pocket). The number of months is calculated against monthly spending = average operating expenses + monthly debt installments.", "Dari titipan": "From held funds", "Dari total saldo": "From total balance", "Dasar Penyusutan": "Depreciation Basis", "Dasar hitung": "Basis of calculation", "Dialihkan": "Redirected", "Dijadikan Hutang": "Converted to Debt", "Dijadikan hutang": "Converted to debt", "Dimiliki:": "Owned:", "Dipindah ke": "Moved to", "Dividen bersih": "Net dividends", "Estimasi (Rp)": "Estimate (Rp)", "Foto sampul dihapus": "Cover photo removed", "Gambar QR (rumus IMAGE)": "QR image (IMAGE formula)", "Garis lurus": "Straight-line", "usia pakai": "useful life", "Hasil Jual Sisa": "Proceeds from Sale of Remainder", "Hasil Jual Sisa Rusak (Rp)": "Proceeds from Sale of Damaged Remainder (Rp)", "Hasil penjualan aset & stok": "Asset & stock sale proceeds", "Hewan / ternak": "Animals / livestock", "Hubungkan Drive": "Connect Drive", "Hutang & tagihan: tambahan (pelunasan) bersih": "Debts & bills: net additions (repayments)", "Hutang / pendapatan setahun": "Debt / annual income", "Investasi / SIP": "Investment / SIP", "Jenis biaya": "Expense type", "Kembali ke pengaturan rekomendasi": "Back to recommended settings", "Kembalikan": "Restore", "Kemungkinan uang titipan ikut terpakai atau sudah dipindah tanpa dicatat. Pindahkan lokasi titipan lewat Transfer (Pindahkan titipan) atau menu Pindah rekening, atau ganti uangnya. Kalau uangnya terpakai atau dipinjam, catat lewat Jejak uang supaya kelihatan ke mana perginya.": "The held funds may have been spent or moved without being recorded. Move the held funds' location via Transfer (Move held funds) or the Move account menu, or replace the money. If the money was spent or lent out, record it via Money trail so you can see where it went.", "Kenaikan (penurunan) kas bersih": "Net increase (decrease) in cash", "Kerugian Bersih": "Net Loss", "Kode undangan disalin": "Invite code copied", "Kode undangan:": "Invite code:", "Kurang (di bawah acuan 3 bulan)": "Low (below the 3-month benchmark)", "Lainnya (piutang, hutang, tagihan, investasi)": "Other (receivables, debts, bills, investments)", "Lunasi hutang": "Pay off debts", "Memuat arsip...": "Loading archive...", "Menghapus cadangan...": "Deleting backup...", "Menyiapkan arsip...": "Preparing archive...", "Menyinkronkan perubahan...": "Syncing changes...", "Menu Utama": "Main Menu", "Modal awal otomatis dari porsi harga beli biji yang dipakai (biji panen sendiri = Rp0). Tidak memotong saldo lagi.": "Opening capital is set automatically from the share of the seed purchase price that was used (self-harvested seeds = Rp0). It no longer deducts from the balance.", "Nama ini dipakai untuk menyapamu di dalam aplikasi. Akunmu tersimpan di server, jadi bisa dipakai di HP lain juga.": "This name is used to greet you in the app. Your account is stored on the server, so you can use it on other phones too.", "Neto (Rp)": "Net (Rp)", "Pakai rekomendasi": "Use recommendation", "Pakai sekarang": "Use now", "Pembelian ini sudah dipakai penjualan produk yang sama, jadi portofolio bisa jadi minus. Sebaiknya hapus penjualannya dulu.": "This purchase has already been used by a sale of the same product, so the portfolio could go negative. It's best to delete the sale first.", "Pemasukan (di luar penjualan aset & stok)": "Income (excluding asset & stock sales)", "Pemasukan per sumber": "Income by source", "Pemasukan rutin (tanpa jual aset dan keuntungan investasi)": "Regular income (excluding asset sales and investment gains)", "Pembanding": "Comparison", "Pembelian aset (inventaris, aset biologis, investasi)": "Asset purchases (inventory, biological assets, investments)", "Pembelian stok (belanja item)": "Stock purchases (item shopping)", "Pembelian stok periode ini": "Stock purchases this period", "Pembelian stok periode": "Stock purchases this period", "Pembelian terakhir:": "Last purchase:", "Penarikan tercatat": "Withdrawal recorded", "Pengalihan dicatat": "Redirect recorded", "Pengeluaran melebihi stok tercatat sebesar": "Spending exceeds recorded stock by", "Pengeluaran split metode bayar diperbarui": "Split spending payment method updated", "Pengeluaran terbesar": "Largest expense", "Pengeluaran terbesar:": "Largest expense:", "Pengeluaran umum per jenis": "General spending by type", "Pendapatan Investasi (Dividen & Bunga)": "Investment Income (Dividends & Interest)", "Penilaian (acuan umum 3–6 bulan)": "Assessment (general benchmark 3–6 months)", "Penjatahan": "Allocation", "Perbaikan": "Repairs", "Perkiraan": "Estimate", "Perkiraan total:": "Estimated total:", "Persentase manual": "Manual percentage", "Piutang dari jual": "Receivable from sale", "Piutang: pemberian (penerimaan) bersih": "Receivables: net lending (collections)", "Porsi & konsistensi": "Share & consistency", "Portofolio investasi": "Investment portfolio", "Pratinjau & Arsipkan": "Preview & Archive", "Pulsa Dijual": "Credit Sold", "Pulsa dijual": "Credit sold", "Putuskan Sambungan": "Disconnect", "Proyeksi memakai saldo hari ini dan belum menghitung pemasukan atau pengeluaran rutin yang akan datang.": "The projection uses today's balance and does not yet account for upcoming regular income or spending.", "RINGKASAN": "SUMMARY", "Rasio menabung": "Savings ratio", "Rata-rata per bulan, periode ini": "Average per month, this period", "Rata-rata semua kategori": "Average of all categories", "Realisasi": "Actual", "Rekomendasi:": "Recommendation:", "Rendah (kurang dari 1 bulan)": "Low (less than 1 month)", "Rincian terpakai 30 hari": "30-day usage breakdown", "Ringkasan arus kas": "Cash flow summary", "Rugi Ditanggung Pemilik Titipan": "Loss Borne by Held-Funds Owner", "Saldo dana patungan": "Split fund balance", "Setor ke patungan": "Deposit to split fund", "Setor bareng": "Deposit together", "Saldo rekening berkurang sebesar jumlah titipan": "Account balance decreases by the held funds amount", "Salinan data akunmu disimpan otomatis di server tiap 7 hari (kalau ada perubahan), dan sebelum arsip atau pulihkan. Disimpan": "A copy of your account data is saved automatically on the server every 7 days (if there are changes), and before archiving or restoring. Stored", "Selisih Kurs": "Exchange Difference", "Semua cadangan dihapus": "All backups deleted", "Setor / Tarik": "Deposit / Withdraw", "Setoran tercatat": "Deposit recorded", "Simulasi Penyusutan": "Depreciation Simulation", "Simulasi:": "Simulation:", "Sisa / Lebih": "Remaining / Excess", "Skor Kesehatan Keuangan": "Financial Health Score", "Skor kesehatan": "Health score", "Skor dihitung dari kondisi saat ini (3 bulan penuh terakhir sampai hari ini), bukan dari rentang tanggal laporan.": "The score is calculated from current conditions (the last 3 full months up to today), not from the report date range.", "Skor masih sementara karena belum ada 3 bulan penuh data.": "The score is still provisional because there are not yet 3 full months of data.", "Subtotal (sudah termasuk di Total Pemasukan)": "Subtotal (already included in Total Income)", "Sumber lain": "Other sources", "Susun strategi melunasi hutang, tagihan, dan cicilanku: urutan prioritas pelunasan, berapa yang sebaiknya dibayar tiap bulan dari penghasilanku, dan apa yang perlu dikurangi agar bisa lunas lebih cepat. Jangan menyarankan hutang baru.": "Build a strategy to pay off my debts, bills, and installments: the priority order for repayment, how much I should pay each month from my income, and what I need to cut back on to pay them off faster. Do not suggest new debt.", "Tagihan jatuh tempo": "Bills due", "Tagihan per jenis": "Bills by type", "Tagihan yang belum dibayar dicatat sebagai beban, lalu dikoreksi di baris hutang & tagihan. Perpindahan uang antar rekening (termasuk ke rekening investasi) tidak mengubah total saldo.": "Unpaid bills are recorded as expenses, then corrected in the debts & bills line. Moving money between accounts (including to investment accounts) does not change the total balance.", "Tanaman / kebun": "Plants / garden", "Tanaman hias": "Ornamental plants", "Tanpa limit": "No limit", "Tanya sendiri": "Ask your own", "Tetap Transfer": "Transfer Anyway", "Tidak ada file dipilih": "No file chosen", "Tidak ada item yang bisa disarankan ditunda (semuanya berprioritas Wajib atau bukan dari rekening yang kurang). Tambah dana, pindahkan sumber dana, atau ubah rencana lain di rekening yang sama.": "No items can be suggested for postponement (all are Mandatory priority or not from the short account). Add funds, move the funding source, or change other plans in the same account.", "Tidak ada poin aksi terdeteksi. Jawaban tetap bisa disimpan sebagai catatan.": "No action points detected. The answer can still be saved as a note.", "Tidak ada transaksi bertanggal jauh ke depan": "No transactions dated far in the future", "Tidak ada transaksi pada periode ini.": "No transactions in this period.", "Titik terakhir grafik Net Worth = nilai hari ini": "The last point on the Net Worth chart = today's value", "Tulis pertanyaanmu": "Write your question", "Umur Ekonomis (th)": "Useful Life (yrs)", "Umur ekonomis": "Useful life", "Untung Bersih": "Net Profit", "Versi ringkas": "Compact version", "Ya, Arsipkan": "Yes, Archive", "Ya, Batalkan": "Yes, Cancel", "Ya, Bersihkan": "Yes, Clear", "Ya, Kembalikan": "Yes, Restore", "Ya, Pakai": "Yes, Use", "Ya, Pulihkan": "Yes, Restore", "• Nilai kerugian": "• Loss value", "• Selisih kurs": "• Exchange difference", "• Untung/rugi": "• Profit/loss", "• otomatis": "• automatic", "• rencana": "• planned", "• dipesan": "• ordered", "• titipan": "• held funds", "• sekitar": "• approx.", "• selisih": "• difference", "• sisa tunai": "• remaining cash", "• belum termasuk upgrade": "• excludes upgrades", "• lot belum dicatat": "• lots not yet recorded", "• hasil terealisasi": "• realized proceeds", "• Sisa terjual": "• Remainder sold", "• kurs efektif rata-rata": "• average effective rate", "⚠️ Lewat budget": "⚠️ Over budget", "⚠ Pemotongan": "⚠ Deduction", "Hanya item yang punya tanggal jatuh tempo. Jumlah memakai sisa yang belum dibayar.": "Only items with a due date. The amount uses the unpaid remainder.", "Isi satuannya juga (ekor, kg, pohon, ...)": "Fill in the unit too (head, kg, trees, ...)", "Rasio Menabung": "Savings Ratio", "Rasio Hutang": "Debt Ratio", "Dana Darurat": "Emergency Fund", "vs periode sebelumnya": "vs previous period", "vs awal periode": "vs start of period", "vs akhir tahun lalu": "vs end of last year", "estimasi": "estimate", "Kewajiban": "Liabilities", "Animasi mati": "Animations off", "Ungu": "Purple", "Senja": "Dusk", "Samudra": "Ocean", "Hutan": "Forest", "Permen": "Candy", "Mawar": "Rose", "Ringkas": "Compact", "Aktifkan": "Activate", "Apakah keuanganku sehat?": "Is my finance healthy?", "Cek pengeluaran": "Check spending", "Kenapa boros?": "Why am I overspending?", "Berapa bisa menabung?": "How much can I save?", "Susun anggaran": "Build a budget", "Cari pemborosan & cara hemat": "Find waste & ways to save", "Dana darurat & target": "Emergency fund & targets", "Evaluasi anggaran belanja": "Evaluate shopping budget", "Urutan & strategi bayar": "Payment order & strategy", "Tutup Buku": "Close Books", "Hasil": "Results"});
   RXC = [["^Rasio Menabung (\\d+/\\d+)$", "Savings Ratio $1"], ["^Dana Darurat (\\d+/\\d+)$", "Emergency Fund $1"], ["^Rasio Hutang (\\d+/\\d+)$", "Debt Ratio $1"], ["^· bobot (\\d+)% · menyumbang (.+) poin$", "· weight $1% · contributes $2 points"], ["^(.+) \\((\\d+)% pendapatan\\)$", "$1 ($2% of income)"], ["^Proyeksi (\\d+) hari ≈$", "$1-day projection ≈"], ["^Kewajiban (\\d+%)$", "Liabilities $1"], ["^Piutang berjalan (\\d+%)$", "Active receivables $1"], ["^Inventaris (\\d+%)$", "Inventory $1"], ["^Saldo rekening \\(modal\\) (\\d+%)$", "Account balances (principal) $1"], ["^Aset biologis \\(estimasi\\) (\\d+%)$", "Biological assets (estimated) $1"], ["^\\(([\\d.,]+) karakter\\)$", "($1 characters)"], ["^Tutup Buku (.+)$", "Close Books $1"], ["^Tutup buku (.+)\\? Semua transaksi sampai (.+) akan dikunci\\.$", "Close the books for $1? All transactions up to $2 will be locked."], ["^(\\d+) rekening belum direkonsiliasi$", "$1 accounts not yet reconciled"], ["^(\\d+) transaksi tanpa kategori$", "$1 transactions without a category"], ["^(\\d+) tagihan jatuh tempo belum lunas$", "$1 overdue bills not yet paid"], ["^Tiap (\\d+) hari$", "Every $1 days"], ["^Tiap (\\d+) minggu$", "Every $1 weeks"], ["^Tiap (\\d+) bulan$", "Every $1 months"], ["^Tiap (\\d+) tahun$", "Every $1 years"], ["^1 transaksi berulang$", "1 recurring transaction"], ["^(\\d+) transaksi berulang$", "$1 recurring transactions"], ["^sejak (.+)$", "since $1"], ["^([\\d.,]+) th$", "$1 yrs"], ["^Pulsa Operator \\((\\d+)\\)$", "Mobile Credit ($1)"], ["^Perawatan/Upgrade Aset \\((\\d+)\\)$", "Asset Maintenance/Upgrade ($1)"], ["^Biaya admin (.+)$", "Admin fee $1"], ["^\\(kategori (.+)%/th × kualitas × intensitas\\)\\.$", "(category $1%/yr × quality × intensity)."], ["^Hasil ((?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember) \\d{4})$", "Results $1"]].map(function(a){ return [new RegExp(a[0]), a[1]]; }).concat(typeof RXC!=="undefined"?RXC:[]);
   RXC = [["^Tutup buku (.+)\\? Semua transaksi sampai (.+) akan dikunci\\. Catatan: (\\d+) rekening belum direkonsiliasi\\.$", "Close the books for $1? All transactions up to $2 will be locked. Note: $3 accounts not yet reconciled."], ["^Tutup buku (.+)\\? Semua transaksi sampai (.+) akan dikunci\\. Catatan: (\\d+) transaksi tanpa kategori\\.$", "Close the books for $1? All transactions up to $2 will be locked. Note: $3 transactions without a category."], ["^Tutup buku (.+)\\? Semua transaksi sampai (.+) akan dikunci\\. Catatan: (\\d+) tagihan jatuh tempo belum lunas\\.$", "Close the books for $1? All transactions up to $2 will be locked. Note: $3 overdue bills not yet paid."], ["^Tutup buku (.+)\\? Semua transaksi sampai (.+) akan dikunci\\. Catatan: (.+)\\.$", "Close the books for $1? All transactions up to $2 will be locked. Note: $3."], ["^Animasi (\\w+)$", "Animations $1"]].map(function(a){ return [new RegExp(a[0]), a[1]]; }).concat(RXC);
   PF.push(["Catatan: ","Note: "]);
@@ -31241,6 +31320,7 @@ function renderDashCompact(){
   var trows = all.slice(0,maxT).map(function(t){
     var sign = t.sign>0 ? '+' : (t.sign<0 ? '-' : '');
     var title = String(t.label||'').split(' • ')[0] || t.tipe;
+    if(t.type==='pengeluaran' && String(t.sub||'').trim()) title += ' › '+String(t.sub).trim();
     return '<div class="dc-r" style="--c:'+(t.sign<0 ? 'var(--danger)' : (t.sign>0 ? 'var(--pos)' : 'var(--text-2)'))+';"><span class="dc-rt"><em>'+escapeHtml(t.tipe)+'</em>'+escapeHtml(title)+'</span><span class="dc-rd">'+escapeHtml(fmtTglIndo(t.tanggal))+'</span><span class="dc-ra '+(t.sign<0 ? 'neg' : (t.sign>0 ? 'pos' : ''))+'">'+sign+maskOrFmt(t.jumlah)+'</span></div>';
   }).join('');
   h += '<div class="card dc-t" data-goto="riwayat" style="grid-column:1 / span 2; grid-row:5;">'+dcHead('clock','var(--info,var(--primary))',L('Transaksi terbaru','Recent transactions'),'')+
@@ -31574,6 +31654,7 @@ function srWalletDetail(acc){
   tx.forEach(function(t){ if(String(t.tanggal).slice(0,7)===ym){ if(t.sign>0) masuk += t.jumlah; else if(t.sign<0) keluar += t.jumlah; } });
   var rows = tx.slice(0,4).map(function(t){
     var neg = t.sign<0, lbl = String(t.label||'').split(' \u2022 ')[0];
+    if(t.type==='pengeluaran' && String(t.sub||'').trim()) lbl += ' \u203a '+String(t.sub).trim();
     return '<div class="wl-tx"><span class="wl-txi '+(neg?'neg':'pos')+'">'+(neg?'\u2212':'+')+'</span><span class="wl-txl">'+escapeHtml(lbl)+'<small>'+escapeHtml(t.tipe)+' \u00b7 '+escapeHtml(fmtTglIndo(t.tanggal))+'</small></span><span class="mono '+(neg?'neg':'pos')+'">'+(neg?'-':'+')+maskOrFmt(t.jumlah)+'</span></div>';
   }).join('') || '<div class="sr-hint">'+L('Belum ada transaksi.','No transactions yet.')+'</div>';
   var kat = REK_KAT_LABEL[ACCOUNT_CATEGORY[acc]||'bank']||'';
@@ -32257,20 +32338,28 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
    Dividen disimpan sebagai Pemasukan (sumber "Dividen Saham", jumlah = bersih diterima) + rincian di field `dividen`.
    Jadi otomatis ikut saldo rekening, laporan, grafik, dan akun 4-400 (Pendapatan Investasi). */
 (function(){
-  var DV_SUMBER = 'Dividen Saham';
+  var dvIns = 'Saham';
   var dvMode = 'dps', dvEditIdx = null, dvYear = null;
+  function isLot(i){ i = i||dvIns; return i==='Saham' || i==='ETF'; }
+  function isBunga(i){ i = i||dvIns; return i==='Deposito' || i==='Obligasi'; }
+  function dvSumber(i){ i = i||dvIns; return i==='Saham' ? 'Dividen Saham' : (i==='ETF' ? 'Dividen ETF' : (isBunga(i) ? 'Bunga '+i : 'Hasil Investasi')); }
+  function nounId(i){ return isLot(i) ? 'Dividen' : (isBunga(i) ? 'Bunga' : 'Hasil'); }
+  function nounEn(i){ return isLot(i) ? 'Dividend' : (isBunga(i) ? 'Interest' : 'Returns'); }
+  function noun(i){ return L(nounId(i), nounEn(i)); }
+  function pajakDef(i){ i = i||dvIns; return isLot(i) ? '10' : (i==='Deposito' ? '20' : (i==='Obligasi' ? '10' : '0')); }
   var BLN = ['J','F','M','A','M','J','J','A','S','O','N','D'];
   var BLN_FULL = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
   function $(id){ return document.getElementById(id); }
   function esc(s){ return escapeHtml(String(s==null ? '' : s)); }
-  function nk(k){ return String(k||'').trim().toUpperCase().split(/\s+/)[0] || ''; }
+  function nk(k){ return String(k||'').trim().toUpperCase().replace(/\s+/g,' ') || ''; }
   function fmtDec(n){ return (n||0).toLocaleString('id-ID', {maximumFractionDigits:2}); }
   function curYear(){ return new Date().getFullYear(); }
 
-  function dvEnsureSumber(){
+  function dvEnsureSumber(S){
+    S = S || dvSumber();
     if(!DATA.sumberPemasukan) return;
-    if(DATA.sumberPemasukan.indexOf(DV_SUMBER)===-1){
-      DATA.sumberPemasukan.push(DV_SUMBER);
+    if(DATA.sumberPemasukan.indexOf(S)===-1){
+      DATA.sumberPemasukan.push(S);
       try{ var el=$('pm-sumber'); if(el){ var cur=el.value; fillSelect('pm-sumber', DATA.sumberPemasukan); if(cur) el.value=cur; } }catch(e){}
     }
   }
@@ -32280,17 +32369,17 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
      Lot hanya info tambahan (kolom lot bersifat opsional saat mencatat pembelian), jadi tidak dipakai untuk menentukan kepemilikan.
      Kode dinormalkan (nk) supaya "bbca" / "BBCA " dianggap sama.
      Hasil: { KODE: {kode, lot, modal, platform, unitOk, held} } -> held=false berarti pernah dimiliki tapi sudah habis dijual. */
-  function dvHoldings(){
-    var h = {};
+  function dvHoldings(ins){
+    ins = ins || dvIns; var h = {};
     (DATA.invbeli||[]).forEach(function(b){
-      if(b.instrumen!=='Saham') return; var k = nk(b.kode); if(!k) return;
+      if(b.instrumen!==ins) return; var k = nk(b.kode); if(!k) return;
       var o = h[k] || (h[k] = {kode:k, lot:0, modal:0, platform:'', unitOk:true, held:false});
       /* pembelian tanpa jumlah lot TIDAK ditebak (satu pembelian bisa banyak lot): ditandai unitOk=false */
       o.modal += b.jumlah||0; if(b.platform) o.platform = b.platform;
       if(b.unit>0) o.lot += b.unit; else { o.tanpaLot = (o.tanpaLot||0)+1; o.unitOk = false; }
     });
     (DATA.invjual||[]).forEach(function(s){
-      if(s.instrumen!=='Saham') return; var k = nk(s.kode); if(!k || !h[k]) return;
+      if(s.instrumen!==ins) return; var k = nk(s.kode); if(!k || !h[k]) return;
       var mj = (s.modal!==undefined && s.modal!==null && s.modal!=='') ? s.modal : (s.jumlah||0);
       if(s.unit>0) h[k].lot -= s.unit;
       else { /* penjualan tanpa lot: perkirakan dari modal terjual / modal per lot */
@@ -32306,7 +32395,7 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
   /* jumlah pembelian saham yang kolom Kode-nya kosong (tidak bisa masuk dropdown) */
   function dvTanpaKode(){
     var n = 0;
-    (DATA.invbeli||[]).forEach(function(b){ if(b.instrumen==='Saham' && !nk(b.kode)) n++; });
+    (DATA.invbeli||[]).forEach(function(b){ if(b.instrumen===dvIns && !nk(b.kode)) n++; });
     return n;
   }
 
@@ -32314,7 +32403,7 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     var pct = parseFloat(String($('dv-pajak').value||'').replace(',','.'));
     if(!isFinite(pct) || pct<0) pct = 0; if(pct>100) pct = 100;
     var bruto = 0, lembar = 0, dps = 0;
-    if(dvMode==='dps'){
+    if(dvMode==='dps' && isLot()){
       var j = parseUnit($('dv-jml').value);
       lembar = $('dv-unit').value==='lot' ? j*100 : j;
       dps = parseUnit($('dv-dps').value, true);
@@ -32340,19 +32429,54 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     }
     var h = '';
     if(dvMode==='dps' && c.lembar>0 && c.dps>0) h += '<div class="r"><span>'+fmtDec(c.lembar)+' lembar × Rp'+fmtDec(c.dps)+'</span><span class="mono">'+fmt(c.bruto)+'</span></div>';
-    else h += '<div class="r"><span>Dividen kotor</span><span class="mono">'+fmt(c.bruto)+'</span></div>';
+    else h += '<div class="r"><span>'+L(nounId()+' kotor', nounEn()+' gross')+'</span><span class="mono">'+fmt(c.bruto)+'</span></div>';
     h += '<div class="r"><span>Pajak'+(c.bruto>0 ? ' ('+fmtDec(Math.round(c.pajak/c.bruto*10000)/100)+'%)' : '')+'</span><span class="mono">− '+fmt(c.pajak)+'</span></div>';
     h += '<div class="r t"><span>Bersih diterima</span><span class="mono" style="color:var(--pos);">'+fmt(c.neto)+'</span></div>';
     $('dv-calc').innerHTML = h;
   }
 
   function dvSetMode(m){
+    if(!isLot()) m = 'total';
     dvMode = m;
     var ts = document.querySelectorAll('#view-dividen [data-dvmode]');
     for(var i=0;i<ts.length;i++) ts[i].classList.toggle('active', ts[i].getAttribute('data-dvmode')===m);
     $('dv-dps-wrap').style.display = m==='dps' ? '' : 'none';
     $('dv-total-wrap').style.display = m==='total' ? '' : 'none';
     dvPreview();
+  }
+
+  /* Sesuaikan form dengan instrumen terpilih: Saham/ETF = Dividen (per lembar), Deposito/Obligasi = Bunga, lainnya = Hasil. */
+  function dvApplyIns(){
+    var sel = $('dv-ins'), lot = isLot();
+    if(sel && !sel.options.length) sel.innerHTML = INSTRUMEN_INVESTASI.map(function(i){ return '<option value="'+esc(i)+'">'+esc(i)+'</option>'; }).join('');
+    if(sel) sel.value = dvIns;
+    $('dv-kode-lbl').textContent = lot ? L('Kode Saham','Stock Code') : L('Kode / Nama Produk','Product Code / Name');
+    $('dv-jenis-lbl').textContent = L('Jenis '+nounId(), nounEn()+' Type');
+    var jn = lot ? ['Final','Interim','Khusus','Saham (bonus)'] : (isBunga() ? ['Bunga berkala','Kupon','Jatuh tempo'] : ['Hasil berkala','Bagi hasil','Lainnya']);
+    var js = $('dv-jenis'), cj = js.value;
+    js.innerHTML = jn.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join('');
+    if(cj && jn.indexOf(cj)>-1) js.value = cj;
+    $('dv-mode-field').style.display = lot ? '' : 'none';
+    if(!lot) dvMode = 'total';
+    $('dv-dps-wrap').style.display = (lot && dvMode==='dps') ? '' : 'none';
+    $('dv-total-wrap').style.display = (lot && dvMode==='dps') ? 'none' : '';
+    $('dv-bruto-lbl').textContent = L(nounId()+' Kotor / Sebelum Pajak (Rp)', nounEn()+' Gross / Before Tax (Rp)');
+    $('dv-pajak-lbl').textContent = L('Pajak '+nounId()+' (%)', nounEn()+' Tax (%)');
+    $('dv-pajak-meta').textContent = lot ? L('Umumnya 10% (PPh final dividen untuk orang pribadi). Isi 0 kalau tidak dipotong.','Usually 10% (final income tax on dividends for individuals). Enter 0 if nothing is withheld.')
+      : (dvIns==='Deposito' ? L('Umumnya 20% (PPh final bunga deposito). Isi 0 kalau tidak dipotong.','Usually 20% (final income tax on deposit interest). Enter 0 if nothing is withheld.')
+      : (dvIns==='Obligasi' ? L('Umumnya 10% (PPh final kupon obligasi). Isi 0 kalau tidak dipotong.','Usually 10% (final income tax on bond coupons). Enter 0 if nothing is withheld.')
+      : L('Isi persentase pajak yang dipotong. Isi 0 kalau tidak dipotong.','Enter the tax percentage withheld. Enter 0 if nothing is withheld.')));
+  }
+  function dvSetIns(ins){
+    dvIns = INSTRUMEN_INVESTASI.indexOf(ins)>-1 ? ins : 'Saham';
+    $('dv-kode').value = ''; $('dv-jml').value = '';
+    dvApplyIns();
+    if(dvEditIdx===null){
+      $('dv-pajak').value = pajakDef();
+      $('dv-save').textContent = L('Simpan '+nounId(), 'Save '+nounEn());
+      $('dv-form-title').textContent = L('Catat '+nounId()+' Masuk', 'Record Incoming '+nounEn());
+    }
+    dvRenderChips(); dvSetMode(dvMode);
   }
 
   function dvDefaultRekening(){
@@ -32368,9 +32492,10 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     $('dv-tanggal').value = todayISO();
     $('dv-kode').value = ''; $('dv-jml').value = ''; $('dv-unit').value = 'lot'; $('dv-dps').value = '';
     $('dv-bruto').value = ''; $('dv-aktual').value = ''; $('dv-ket').value = ''; $('dv-pajak').value = '10';
-    $('dv-jenis').selectedIndex = 0; $('dv-platform').value = '';
-    $('dv-save').textContent = 'Simpan Dividen'; $('dv-cancel').style.display = 'none';
-    $('dv-form-title').textContent = 'Catat Dividen Masuk';
+    $('dv-platform').value = '';
+    dvApplyIns(); $('dv-pajak').value = pajakDef();
+    $('dv-save').textContent = L('Simpan '+nounId(), 'Save '+nounEn()); $('dv-cancel').style.display = 'none';
+    $('dv-form-title').textContent = L('Catat '+nounId()+' Masuk', 'Record Incoming '+nounEn());
     dvDefaultRekening(); dvSetMode('dps'); dvHist();
   }
 
@@ -32378,11 +32503,12 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     dvHist();
     var h = dvHoldings()[nk(kode)];
     if(!h) return;
-    if(h.lot>0 && h.unitOk && !$('dv-jml').value){ $('dv-jml').value = String(h.lot); $('dv-unit').value = 'lot'; }
+    if(isLot() && h.lot>0 && h.unitOk && !$('dv-jml').value){ $('dv-jml').value = String(h.lot); $('dv-unit').value = 'lot'; }
     if(h.platform && !$('dv-platform').value){ try{ $('dv-platform').value = h.platform; }catch(e){} }
   }
 
   function dvLotTxt(o){
+    if(!isLot()) return fmt(o.modal);
     if(o.lot>0 && o.unitOk) return fmtDec(o.lot)+' lot';
     if(o.lot>0) return fmtDec(o.lot)+' lot*'; /* * = ada pembelian tanpa lot, jumlah belum lengkap */
     return L('lot belum dicatat','lot not recorded');
@@ -32392,11 +32518,12 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     var ks = all.filter(function(k){ return h[k].held; });
     var sold = all.filter(function(k){ return !h[k].held; });
     $('dv-chips-lbl').style.display = ks.length ? '' : 'none';
+    $('dv-chips-lbl').textContent = isLot() ? L('Saham yang kamu pegang (ketuk untuk isi otomatis)','Stocks you hold (tap to auto-fill)') : L('Produk yang kamu pegang (ketuk untuk isi otomatis)','Products you hold (tap to auto-fill)');
     $('dv-chips').innerHTML = ks.map(function(k){
       return '<span class="dv-chip" data-dvk="'+esc(k)+'">'+esc(k)+'<small>'+esc(dvLotTxt(h[k]))+'</small></span>';
     }).join('');
     var sel = $('dv-kode'), cur = sel.value;
-    var opts = '<option value="">'+esc(ks.length||sold.length ? L('Pilih kode saham','Select a stock') : L('Belum ada saham di portofolio','No stocks in portfolio yet'))+'</option>';
+    var opts = '<option value="">'+esc(ks.length||sold.length ? (isLot() ? L('Pilih kode saham','Select a stock') : L('Pilih produk','Select a product')) : L('Belum ada '+dvIns+' di portofolio','No '+dvIns+' in portfolio yet'))+'</option>';
     if(ks.length){
       opts += '<optgroup label="'+esc(L('Masih dimiliki','Currently held'))+'">'+ks.map(function(k){ return '<option value="'+esc(k)+'">'+esc(k)+' \u2022 '+esc(dvLotTxt(h[k]))+'</option>'; }).join('')+'</optgroup>';
     }
@@ -32408,10 +32535,10 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     sel.value = cur || '';
     var note = $('dv-kode-note'), tk = dvTanpaKode(), msg = '';
     if(!ks.length && !sold.length){
-      msg = L('Catat dulu pembelian saham di menu Pembelian Investasi (instrumen Saham, kolom Kode wajib diisi) supaya muncul di sini.','Record a stock purchase under Investment Purchases (instrument: Stock, Code filled in) first so it shows up here.');
+      msg = L('Catat dulu pembelian '+dvIns+' di menu Pembelian Investasi (kolom Kode/Nama produk wajib diisi) supaya muncul di sini.','Record a '+dvIns+' purchase under Investment Purchases (Code/Product name filled in) first so it shows up here.');
     }
     if(tk>0){
-      msg += (msg ? ' ' : '') + L('Ada '+tk+' pembelian saham tanpa kode, jadi belum bisa dipilih di sini. Lengkapi kodenya lewat Riwayat > Pembelian Investasi.', tk+' stock purchase(s) have no code and cannot be selected here. Add the code from History > Investment Purchases.');
+      msg += (msg ? ' ' : '') + L('Ada '+tk+' pembelian '+dvIns+' tanpa kode, jadi belum bisa dipilih di sini. Lengkapi kodenya lewat Riwayat > Pembelian Investasi.', tk+' '+dvIns+' purchase(s) have no code and cannot be selected here. Add the code from History > Investment Purchases.');
     }
     note.style.display = msg ? '' : 'none';
     note.textContent = msg;
@@ -32426,18 +32553,18 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     var h = dvHoldings()[k] || {lot:0, modal:0};
     var byYear = {}, nDiv = 0, totDiv = 0;
     dvRecords().forEach(function(r){
-      var d = r.p.dividen; if(nk(d.kode)!==k) return;
+      var d = r.p.dividen; if(nk(d.kode)!==k || (d.instrumen||'Saham')!==dvIns) return;
       var y = String(r.p.tanggal||'').slice(0,4) || '-';
       var o = byYear[y] || (byYear[y] = {neto:0, n:0, dps:0});
       o.neto += r.p.jumlah||0; o.n++; o.dps += d.dps||0; nDiv++; totDiv += r.p.jumlah||0;
     });
     var realized = 0, nJual = 0, totBeli = 0;
     (DATA.invjual||[]).forEach(function(x){
-      if(x.instrumen!=='Saham' || nk(x.kode)!==k) return;
+      if(x.instrumen!==dvIns || nk(x.kode)!==k) return;
       var mod = (x.modal!==undefined && x.modal!==null && x.modal!=='') ? x.modal : (x.jumlah||0);
       realized += (x.untungRugi!==undefined ? x.untungRugi : ((x.jumlah||0)-mod-(x.fee||0))); nJual++;
     });
-    (DATA.invbeli||[]).forEach(function(x){ if(x.instrumen==='Saham' && nk(x.kode)===k) totBeli += x.jumlah||0; });
+    (DATA.invbeli||[]).forEach(function(x){ if(x.instrumen===dvIns && nk(x.kode)===k) totBeli += x.jumlah||0; });
     var lembar = h.lot*100, avg = (lembar>0 && h.unitOk!==false) ? h.modal/lembar : 0;
     function sg(v){ return '<b class="mono '+(v>0?'pos':(v<0?'neg':''))+'">'+(v>0?'+':(v<0?'\u2212':''))+fmt(Math.abs(v))+'</b>'; }
     var yrs = Object.keys(byYear).sort().reverse();
@@ -32449,12 +32576,12 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     var yocAll = totBeli>0 ? Math.round(totalReturn/totBeli*10000)/100 : null;
     box.innerHTML =
       '<div class="ttl">'+esc(k)+' \u2022 '+L('Portofolio & riwayat return','Portfolio & return history')+'</div>'+
-      '<div class="r"><span>'+L('Kepemilikan','Holding')+'</span><b class="mono">'+(h.lot>0 ? fmtDec(h.lot)+' lot ('+fmtDec(lembar)+' '+L('lembar','shares')+')'+(h.unitOk===false ? '*' : '') : (h.modal>0.01 ? L('lot belum dicatat','lot not recorded') : L('sudah habis dijual','fully sold')))+'</b></div>'+
-      (h.lot>0 && h.modal>0 && h.unitOk!==false ? '<div class="r"><span>'+L('Modal / harga rata-rata','Cost / average price')+'</span><b class="mono">'+fmt(h.modal)+' \u2022 Rp'+fmtDec(avg)+'</b></div>' : '')+
-      '<div class="sub">'+L('Dividen diterima (bersih)','Dividends received (net)')+'</div>'+
-      (rows || '<div class="r"><span><small>'+L('Belum ada dividen dicatat untuk saham ini.','No dividends recorded for this stock yet.')+'</small></span></div>')+
+      '<div class="r"><span>'+L('Kepemilikan','Holding')+'</span><b class="mono">'+(!isLot() ? (h.modal>0.01 ? L('Modal ','Cost ')+fmt(h.modal) : L('sudah habis dijual','fully sold')) : h.lot>0 ? fmtDec(h.lot)+' lot ('+fmtDec(lembar)+' '+L('lembar','shares')+')'+(h.unitOk===false ? '*' : '') : (h.modal>0.01 ? L('lot belum dicatat','lot not recorded') : L('sudah habis dijual','fully sold')))+'</b></div>'+
+      (isLot() && h.lot>0 && h.modal>0 && h.unitOk!==false ? '<div class="r"><span>'+L('Modal / harga rata-rata','Cost / average price')+'</span><b class="mono">'+fmt(h.modal)+' \u2022 Rp'+fmtDec(avg)+'</b></div>' : '')+
+      '<div class="sub">'+L(nounId()+' diterima (bersih)', nounEn()+' received (net)')+'</div>'+
+      (rows || '<div class="r"><span><small>'+L('Belum ada '+nounId().toLowerCase()+' dicatat untuk produk ini.','No '+nounEn().toLowerCase()+' recorded for this product yet.')+'</small></span></div>')+
       '<div class="sub">'+L('Total return tercatat','Recorded total return')+'</div>'+
-      '<div class="r"><span>'+L('Total dividen','Total dividends')+'</span>'+sg(totDiv)+'</div>'+
+      '<div class="r"><span>'+L('Total '+nounId().toLowerCase(),'Total '+nounEn().toLowerCase())+'</span>'+sg(totDiv)+'</div>'+
       (nJual ? '<div class="r"><span>'+L('Untung/rugi terealisasi','Realized gain/loss')+' <small>'+nJual+'x '+L('jual','sell')+'</small></span>'+sg(realized)+'</div>' : '')+
       '<div class="r t"><span>'+L('Total return','Total return')+(yocAll!==null ? ' <small>'+(yocAll>=0?'+':'')+fmtDec(yocAll)+'% '+L('dari total pembelian','of total purchases')+'</small>' : '')+'</span>'+sg(totalReturn)+'</div>'+
       '<div class="meta" style="margin-top:6px;">'+L('Belum termasuk untung/rugi harga pasar yang belum dijual.','Excludes unrealized market gains/losses on shares still held.')+'</div>';
@@ -32498,7 +32625,7 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
       return '<div class="dv-bar'+(v>0?'':' zero')+'" title="'+BLN_FULL[i]+': '+esc(fmt(v))+'"><i style="height:'+hgt+'%"></i><span>'+BLN[i]+'</span></div>';
     }).join('');
 
-    var hold = dvHoldings();
+    var hold = {}; INSTRUMEN_INVESTASI.forEach(function(i){ var hh = dvHoldings(i); Object.keys(hh).forEach(function(k){ if(!hold[k]) hold[k] = hh[k]; }); });
     var kodes = Object.keys(perKode).sort(function(a,b){ return perKode[b]-perKode[a]; });
     var rows = kodes.map(function(k){
       var pct = neto>0 ? Math.round(perKode[k]/neto*100) : 0, h = hold[nk(k)], yoc = '';
@@ -32508,7 +32635,7 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
 
     var thisMonth = isCur ? monthly[now.getMonth()] : null;
     $('dv-sum').innerHTML =
-      '<div class="dv-lbl">Dividen bersih '+esc(dvYear)+'</div>'+
+      '<div class="dv-lbl">'+L('Pendapatan investasi bersih ','Net investment income ')+esc(dvYear)+'</div>'+
       '<div class="dv-big mono'+(neto>0 ? '' : ' dv-zero')+'">'+fmt(neto)+'</div>'+(deltaHtml ? '<div style="font-size:12px; margin-top:2px;">'+deltaHtml+'</div>' : '')+
       '<div class="dv-stats">'+
         '<div class="dv-stat"><span class="dv-lbl">Rata-rata / bulan</span><b class="mono">'+fmt(avg)+'</b></div>'+
@@ -32516,8 +32643,8 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
         '<div class="dv-stat"><span class="dv-lbl">Kotor</span><b class="mono">'+fmt(bruto)+'</b></div>'+
         '<div class="dv-stat"><span class="dv-lbl">Pajak dipotong</span><b class="mono">'+fmt(pajak)+'</b></div>'+
       '</div>'+
-      (rows ? '<div class="dv-bars">'+bars+'</div><div class="dv-sub">Per saham</div>'+rows
-        : '<div class="dv-empty"><b>'+L('Belum ada dividen di '+dvYear,'No dividends yet in '+dvYear)+'</b><span>'+L('Catat dividen yang masuk, nanti grafik bulanan dan rincian per saham muncul di sini.','Record incoming dividends and the monthly chart and per-stock breakdown will show up here.')+'</span><button type="button" class="dv-empty-btn" onclick="var f=document.getElementById(\'dv-form-title\'); if(f&&f.closest) f.closest(\'.card\').scrollIntoView({behavior:\'smooth\',block:\'start\'});">'+L('Catat dividen pertama','Record first dividend')+'</button></div>');
+      (rows ? '<div class="dv-bars">'+bars+'</div><div class="dv-sub">'+L('Per kode / produk','Per code / product')+'</div>'+rows
+        : '<div class="dv-empty"><b>'+L('Belum ada pendapatan investasi di '+dvYear,'No investment income yet in '+dvYear)+'</b><span>'+L('Catat dividen atau bunga yang masuk (selama masih dipegang, tidak perlu menunggu dijual), nanti grafik bulanan dan rincian per kode muncul di sini.','Record incoming dividends or interest (while still holding, no need to wait for a sale) and the monthly chart and per-code breakdown will show up here.')+'</span><button type="button" class="dv-empty-btn" onclick="var f=document.getElementById(\'dv-form-title\'); if(f&&f.closest) f.closest(\'.card\').scrollIntoView({behavior:\'smooth\',block:\'start\'});">'+L('Catat pendapatan pertama','Record first income')+'</button></div>');
 
     yr.sort(function(a,b){ return String(b.p.tanggal).localeCompare(String(a.p.tanggal)) || (b.i-a.i); });
     var html = yr.map(function(r){
@@ -32529,25 +32656,25 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
         '<div class="txn-body"><div class="txn-top"><span class="txn-title">'+esc(d.kode||'-')+'</span>'+(d.jenis ? '<span class="badge">'+esc(d.jenis)+'</span>' : '')+'<span class="amt mono pos">+'+fmt(p.jumlah)+'</span></div>'+
         '<div class="txn-sub">'+esc(fmtTglIndo(p.tanggal)+' • '+accountOptionLabel(p.metode))+'</div>'+
         '<div class="txn-note">'+esc(det)+(p.ket ? ' • '+esc(p.ket) : '')+'</div>'+
-        '<div class="txn-bottom"><span class="txn-sub" style="color:var(--primary); font-weight:600;">Dividen Saham</span>'+txnActions('pemasukan', r.i)+'</div></div></div>';
+        '<div class="txn-bottom"><span class="txn-sub" style="color:var(--primary); font-weight:600;">'+esc(p.sumber||'Dividen Saham')+'</span>'+txnActions('pemasukan', r.i)+'</div></div></div>';
     }).join('');
-    $('dv-list').innerHTML = html || '<div class="empty">Belum ada dividen dicatat.</div>';
+    $('dv-list').innerHTML = html || '<div class="empty">Belum ada pendapatan investasi dicatat.</div>';
   }
 
   function dvSave(){
     var c = dvCalc(), kode = nk($('dv-kode').value), tgl = $('dv-tanggal').value, metode = $('dv-metode').value;
     if(!tgl){ toast('Isi tanggal dulu'); return; }
-    if(!kode){ toast('Isi kode saham dulu'); return; }
-    if(!(c.neto>0)){ toast('Isi jumlah dividen dulu'); return; }
+    if(!kode){ toast(isLot() ? 'Isi kode saham dulu' : 'Isi kode/nama produk dulu'); return; }
+    if(!(c.neto>0)){ toast(L('Isi jumlah '+nounId().toLowerCase()+' dulu','Enter the '+nounEn().toLowerCase()+' amount first')); return; }
     if(!metode){ toast('Pilih rekening penerima'); return; }
-    var meta = {kode:kode, platform:$('dv-platform').value||'', jenis:$('dv-jenis').value, bruto:c.bruto, pajakPct:Math.round(c.pct*100)/100, pajak:c.pajak};
-    if(dvMode==='dps' && c.lembar>0 && c.dps>0){ meta.lembar = c.lembar; meta.dps = c.dps; }
+    var meta = {instrumen:dvIns, kode:kode, platform:$('dv-platform').value||'', jenis:$('dv-jenis').value, bruto:c.bruto, pajakPct:Math.round(c.pct*100)/100, pajak:c.pajak};
+    if(isLot() && dvMode==='dps' && c.lembar>0 && c.dps>0){ meta.lembar = c.lembar; meta.dps = c.dps; }
     if(c.aktual>0) meta.aktual = true;
-    var rec = {tanggal:tgl, sumber:DV_SUMBER, metode:metode, jumlah:c.neto, ket:($('dv-ket').value||'').trim(), dividen:meta};
+    var rec = {tanggal:tgl, sumber:dvSumber(), metode:metode, jumlah:c.neto, ket:($('dv-ket').value||'').trim(), dividen:meta};
     dvEnsureSumber();
     var editing = dvEditIdx!==null && DATA.pemasukan[dvEditIdx] && DATA.pemasukan[dvEditIdx].dividen;
-    if(editing){ DATA.pemasukan[dvEditIdx] = rec; toast('Dividen '+kode+' diperbarui'); }
-    else { DATA.pemasukan.push(rec); toast('Dividen '+kode+' '+fmt(c.neto)+' tersimpan'); }
+    if(editing){ rec.jam = DATA.pemasukan[dvEditIdx].jam; DATA.pemasukan[dvEditIdx] = rec; toast(L(nounId()+' '+kode+' diperbarui', nounEn()+' '+kode+' updated')); }
+    else { DATA.pemasukan.push(rec); toast(L(nounId()+' '+kode+' '+fmt(c.neto)+' tersimpan', nounEn()+' '+kode+' '+fmt(c.neto)+' saved')); }
     try{ localStorage.setItem('tk_dv_metode', metode); }catch(e){}
     dvYear = tgl.slice(0,4);
     saveData();
@@ -32559,11 +32686,11 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
     var p = DATA.pemasukan[idx]; if(!p || !p.dividen) return;
     go('dividen');
     var d = p.dividen;
-    dvEditIdx = idx;
+    dvEditIdx = idx; dvIns = INSTRUMEN_INVESTASI.indexOf(d.instrumen)>-1 ? d.instrumen : 'Saham'; dvApplyIns(); dvRenderChips();
     $('dv-tanggal').value = p.tanggal;
     (function(){ var sel = $('dv-kode'), kk = nk(d.kode); if(kk && !sel.querySelector('option[value="'+kk.replace(/"/g,'')+'"]')){ var o = document.createElement('option'); o.value = kk; o.textContent = kk+' ('+L('sudah tidak dimiliki','no longer held')+')'; sel.appendChild(o); } sel.value = kk; })();
     dvHist();
-    try{ $('dv-jenis').value = d.jenis||'Final'; }catch(e){}
+    try{ $('dv-jenis').value = d.jenis||$('dv-jenis').options[0].value; }catch(e){}
     $('dv-pajak').value = String(d.pajakPct!=null ? d.pajakPct : 10).replace('.',',');
     $('dv-platform').value = d.platform||''; $('dv-metode').value = p.metode; $('dv-ket').value = p.ket||'';
     if(d.lembar>0 && d.dps>0){
@@ -32577,18 +32704,18 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
       dvSetMode('total');
     }
     $('dv-aktual').value = d.aktual ? formatMoneyValue(p.jumlah) : '';
-    $('dv-save').textContent = 'Perbarui Dividen'; $('dv-cancel').style.display = '';
-    $('dv-form-title').textContent = 'Edit Dividen';
+    $('dv-save').textContent = L('Perbarui '+nounId(), 'Update '+nounEn()); $('dv-cancel').style.display = '';
+    $('dv-form-title').textContent = L('Edit '+nounId(), 'Edit '+nounEn());
     dvPreview();
     try{ $('dv-form-title').scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
   };
 
-  window.dvHoldingsPub = dvHoldings;
+  window.dvHoldingsPub = function(i){ return dvHoldings(i||'Saham'); };
   window.dvIsiDariPengingat = function(kode, tanggal){
-    try{ dvReset(); if(kode){ $('dv-kode').value = nk(kode); dvFillKode(kode); } if(tanggal) $('dv-tanggal').value = tanggal; dvPreview(); $('dv-form-title').scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
+    try{ dvIns = 'Saham'; dvReset(); if(kode){ $('dv-kode').value = nk(kode); dvFillKode(kode); } if(tanggal) $('dv-tanggal').value = tanggal; dvPreview(); $('dv-form-title').scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
   };
   window.dvOpen = function(){
-    if(dvRecords().length) dvEnsureSumber();
+    dvRecords().forEach(function(r){ dvEnsureSumber(r.p.sumber); });
     fillSelectAccounts('dv-metode', accountsAktif());
     try{ if(window.drRender) drRender(); }catch(e){}
     fillSelectWithBlank('dv-platform', platformInvestasiList(), 'Tidak dipilih');
@@ -32600,7 +32727,8 @@ html[data-theme="light"] #db-compact > .dc-t:has(.dc-ok){--ac:#19B894;} /* kondi
   root.addEventListener('input', function(ev){ if(/^dv-(jml|dps|bruto|pajak|aktual)$/.test(ev.target.id)) dvPreview(); });
   root.addEventListener('change', function(ev){
     var id = ev.target.id;
-    if(id==='dv-unit') dvPreview();
+    if(id==='dv-ins') dvSetIns(ev.target.value);
+    else if(id==='dv-unit') dvPreview();
     else if(id==='dv-kode') dvFillKode(ev.target.value);
     else if(id==='dv-tahun'){ dvYear = ev.target.value; dvRender(); }
   });
@@ -35277,6 +35405,14 @@ html #set-accounts .rek-block[style*="margin-left"] > div:first-child{border-bot
     window.go = function(){ var r = g.apply(this, arguments); try{ refresh(); }catch(e){} return r; };
   }
   window.ttNamaRefresh = refresh;
+})();
+</script>
+<script id="tk-goal-merchant-js">
+/* Target Nabung: picker merchant di form edit dirender ulang setiap kartu target digambar ulang */
+(function(){
+  if(typeof renderGoals!=='function') return;
+  var _rg = renderGoals;
+  renderGoals = function(){ var r = _rg.apply(this, arguments); try{ if(document.getElementById('ge-merchant-picker')) renderMerchantPicker('ge'); if(document.getElementById('goal-merchant-picker')) renderMerchantPicker('goal'); }catch(e){} return r; };
 })();
 </script>
 </body>
