@@ -2202,9 +2202,9 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
         </div>
         <div style="text-align:right;">
           <div class="mono" id="mr-saldo" style="font-size:20px; font-weight:800; letter-spacing:-0.01em;">Rp0</div>
-          <div id="mr-saldo-sub" style="display:none; font-size:11px; color:var(--text-2); margin-top:2px;"></div>
         </div>
       </div>
+      <div id="mr-saldo-sub" style="display:none; font-size:12px; color:var(--text-2); margin-top:8px; text-align:right; overflow-wrap:anywhere;"></div>
       <div id="mr-mengendap-info" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:12.5px; color:var(--text-2);"></div>
       <div id="mr-investasi-info" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--line);">
         <div id="mr-investasi-toggle" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
@@ -2650,6 +2650,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
           <div class="toggle" id="pi-pel-tak" data-pelunasan="tak-tertagih" style="font-size:12px; padding:10px 4px;">Tak Tertagih</div>
         </div>
         <div id="pi-pelunasan-hint" style="font-size:11.5px; color:var(--text-2); line-height:1.5;"></div>
+        <div id="pi-terima-wrap" style="display:none; margin-top:10px;"><label>Diterima di Rekening</label><select id="pi-terima"></select></div>
         <div id="pi-tgl-lunas-wrap" style="display:none; margin-top:10px;"><label>Tanggal Dicatat</label><input type="date" id="pi-tgl-lunas"></div>
       </div>
       <div class="field"><label>Keterangan (opsional)</label><input type="text" id="pi-ket" maxlength="100" placeholder="cth: dipinjam untuk kuliah"></div>
@@ -9331,7 +9332,7 @@ function setPelunasan(val){
   var dariJualan = (editState.type==='piutang' && DATA.piutang[editState.index] && DATA.piutang[editState.index].linkKind);
   var hint = '';
   if(piPelunasan==='dibayar'){
-    hint = dariJualan ? 'Uang hasil jualan diterima di rekening yang dipilih di atas.' : 'Uang dikembalikan ke rekening yang dipilih di atas.';
+    hint = dariJualan ? 'Uang hasil jualan masuk ke rekening yang dipilih di bawah (kosongkan = rekening di atas).' : 'Uang pelunasan masuk ke rekening yang dipilih di bawah. Kosongkan kalau kembali ke rekening di atas.';
   } else if(piPelunasan==='diberikan'){
     hint = dariJualan ? 'Uang tidak akan diterima, saldo tidak bertambah. Piutang ini dihapus dari daftar piutang berjalan.'
                       : 'Uang tidak kembali. Dicatat sebagai pengeluaran "Donasi dan Hadiah" dari rekening di atas.';
@@ -9344,6 +9345,9 @@ function setPelunasan(val){
   document.getElementById('pi-pelunasan-hint').textContent = hint;
   var tglWrap = document.getElementById('pi-tgl-lunas-wrap');
   if(tglWrap) tglWrap.style.display = (piPelunasan!=='dibayar' && !dariJualan) ? 'block' : 'none';
+  var teEl = document.getElementById('pi-terima'), twEl = document.getElementById('pi-terima-wrap');
+  if(teEl){ var curTe = teEl.value; fillSelectAccountsWithBlank('pi-terima', ACCOUNTS, 'Sama dengan rekening di atas'); if(curTe && ACCOUNTS.indexOf(curTe)>-1) teEl.value = curTe; }
+  if(twEl) twEl.style.display = (piPelunasan==='dibayar') ? 'block' : 'none';
 }
 function setStatus(prefix, val){
   statusPick[prefix] = val;
@@ -10241,6 +10245,7 @@ function submitPiutang(){
     cicilanBulanan:parseMoneyValue(document.getElementById('pi-cicilan-bln').value)||0, tglCicilan:parseInt(document.getElementById('pi-cicilan-tgl').value,10)||0,
     ket:document.getElementById('pi-ket').value};
   if(cara){ record.pelunasan = cara; }
+  if(cara==='dibayar'){ var teVal = document.getElementById('pi-terima').value; if(teVal && teVal!==record.metode) record.metodeTerima = teVal; }
   if(cara==='diberikan'){ record.diberikan = true; }
   if(cara==='diberikan' || cara==='tak-tertagih'){
     record.tanggalLunas = document.getElementById('pi-tgl-lunas').value || todayISO();
@@ -10276,6 +10281,7 @@ function submitPiutang(){
   document.getElementById('pi-jumlah').value=''; document.getElementById('pi-nama').value=''; document.getElementById('pi-jatuh-tempo').value=''; document.getElementById('pi-ket').value=''; document.getElementById('pi-cicilan-bln').value=''; document.getElementById('pi-cicilan-tgl').value='';
   document.getElementById('pi-tgl-lunas').value = todayISO();
   setPelunasan('dibayar');
+  document.getElementById('pi-terima').value = '';
   renderPiutangList(); renderPengeluaranList(); renderReminders();
 }
 function submitHutang(){
@@ -11668,14 +11674,17 @@ function saldoAkun(acc, upToDate){
          sejak awal (bukan uang yang kamu pinjamkan keluar dari rekening). Saldo baru
          bertambah begitu piutang ini ditandai Lunas (uangnya beneran diterima).
          Kalau sudah ada cicilan, yang ditambah hanya SISA-nya. */
-      if(lunasBerlaku && piutangCaraLunas(p)==='dibayar' && p.metode===acc) v += sisaP;
+      if(lunasBerlaku && piutangCaraLunas(p)==='dibayar' && (p.metodeTerima||p.metode)===acc) v += sisaP;
     } else {
+      /* Pelunasan "Dibayar" yang diterima di rekening lain (metodeTerima): rekening asal tetap keluar sebesar pokok, sisa yang diterima masuk ke rekening penerima */
+      var alihP = (lunasBerlaku && piutangCaraLunas(p)==='dibayar' && p.metodeTerima && p.metodeTerima!==p.metode);
+      if(alihP && p.metodeTerima===acc) v += sisaP;
       if(p.metode===acc){
         /* Berjalan: seluruh pokok keluar dari rekening. Lunas (cara apa pun): yang dihitung keluar
            = bagian yang sudah kembali lewat cicilan (sisa yang dikembalikan / diikhlaskan tidak
            mengubah saldo di sini; yang diikhlaskan dicatat sebagai pengeluaran terpisah). */
         if(p.status==='Berjalan' || (p.status==='Lunas' && !lunasBerlaku)) v -= p.jumlah;
-        else if(lunasBerlaku) v -= (p.jumlah - sisaP);
+        else if(lunasBerlaku) v -= (alihP ? p.jumlah : (p.jumlah - sisaP));
       }
     }
   });
@@ -14594,10 +14603,12 @@ function buildAccountTransactions(acc){
       if((c.metode||x.metode)===acc) list.push({tanggal:c.tanggal, jumlah:c.jumlah, tipe:'Cicilan Piutang Diterima', label:(x.nama||'-'), sign:1, type:'piutang', index:i, ket:c.ket||''});
     });
     if(x.linkKind){
-      if(x.status==='Lunas' && piutangCaraLunas(x)==='dibayar' && x.metode===acc && sisaMp>0) list.push({tanggal:x.tanggal, jumlah:sisaMp, tipe:'Piutang Diterima', label:(x.nama||'-'), sign:1, type:'piutang', index:i, ket:x.ket||''});
+      if(x.status==='Lunas' && piutangCaraLunas(x)==='dibayar' && (x.metodeTerima||x.metode)===acc && sisaMp>0) list.push({tanggal:x.tanggal, jumlah:sisaMp, tipe:'Piutang Diterima', label:(x.nama||'-'), sign:1, type:'piutang', index:i, ket:x.ket||''});
     } else {
+      var alihM = (x.status==='Lunas' && piutangCaraLunas(x)==='dibayar' && x.metodeTerima && x.metodeTerima!==x.metode);
       if(x.metode===acc && x.status==='Berjalan') list.push({tanggal:x.tanggal, jumlah:x.jumlah, tipe:'Piutang', label:(x.nama||'-'), sign:-1, type:'piutang', index:i, ket:x.ket||''});
-      else if(x.metode===acc && x.status==='Lunas' && sisaMp<x.jumlah) list.push({tanggal:x.tanggal, jumlah:x.jumlah-sisaMp, tipe:'Piutang', label:(x.nama||'-'), sign:-1, type:'piutang', index:i, ket:x.ket||''});
+      else if(x.metode===acc && x.status==='Lunas' && (alihM || sisaMp<x.jumlah)) list.push({tanggal:x.tanggal, jumlah:(alihM ? x.jumlah : x.jumlah-sisaMp), tipe:'Piutang', label:(x.nama||'-'), sign:-1, type:'piutang', index:i, ket:x.ket||''});
+      if(alihM && x.metodeTerima===acc && sisaMp>0) list.push({tanggal:(x.tglLunasAt||x.tanggal), jumlah:sisaMp, tipe:'Piutang Diterima', label:(x.nama||'-'), sign:1, type:'piutang', index:i, ket:x.ket||''});
     }
   });
   DATA.hutang.forEach(function(x,i){
@@ -16003,6 +16014,7 @@ function renderPiutangList(){
     var due = (p.status==='Berjalan') ? lfDueLine(p.jatuhTempo) : '';
     html += loanCard({icon:ICONS.arrowUp, title:p.nama||'-', amount:p.jumlah, status:st, chips:sumberBadge,
       line:(p.tanggal ? fmtTglIndo(p.tanggal)+' • ' : '')+accountOptionLabel(p.metode), ket:p.ket, due:due,
+      info:((p.status==='Lunas' && piutangCaraLunas(p)==='dibayar' && p.metodeTerima && sisaPinjamAkhir(p)>0) ? 'Lunas, sisa '+fmt(sisaPinjamAkhir(p))+' diterima di '+accountOptionLabel(p.metodeTerima) : ''),
       paid:(cicilanOf(p).length ? cicilanTotal(p) : 0), total:p.jumlah, sisa:sisaPinjamAkhir(p),
       actions:txnActions('piutang',i), extra:cicilanBlockHtml('piutang', i, p)});
   }
@@ -21235,6 +21247,7 @@ function startEdit(type, index){
     setStatus('pi', item.status);
     document.getElementById('pi-tgl-lunas').value = item.tanggalLunas || todayISO();
     setPelunasan(piutangCaraLunas(item) || 'dibayar');
+    document.getElementById('pi-terima').value = (item.metodeTerima && ACCOUNTS.indexOf(item.metodeTerima)>-1) ? item.metodeTerima : '';
   } else if(type==='hutang'){
     document.getElementById('ht-tanggal').value = item.tanggal;
     document.getElementById('ht-metode').value = item.metode;
@@ -22890,7 +22903,7 @@ function exportLaporanPDF(){
   var sumberP = function(x){
     var k = x.sumber||'';
     if(anonP && k && (DATA.sumberPemasukan||[]).concat(typeof SUMBER_PEMASUKAN!=='undefined'?SUMBER_PEMASUKAN:[]).indexOf(k)===-1 && !/^Hasil Panen/.test(k)) return 'Sumber lain';
-    return x.sumber;
+    return x.sumber || 'Tanpa sumber';
   };
   var start = document.getElementById('exp-dari').value;
   var end = document.getElementById('exp-sampai').value;
@@ -22940,17 +22953,18 @@ function exportLaporanPDF(){
     return '<div class="sb '+r.c+'">'+r.t+' vs periode lalu</div>';
   }
 
-  function rowsFor(list, keyFn, labelHeader){
+  function rowsFor(list, keyFn, labelHeader, withTotal){
     var map = {};
     list.forEach(function(x){
       if(x.tanggal<start || x.tanggal>end) return;
       var k = keyFn(x);
-      map[k] = (map[k]||0) + x.jumlah;
+      map[k] = (map[k]||0) + (x.jumlah||0);
     });
     var keys = Object.keys(map).sort(function(a,b){ return map[b]-map[a]; });
     var thead = '<thead><tr><th>'+labelHeader+'</th><th class="num">Jumlah</th></tr></thead>';
     if(keys.length===0) return thead+'<tbody><tr><td colspan="2" style="color:#999;">Tidak ada data</td></tr></tbody>';
     var body = keys.map(function(k){ return '<tr><td>'+escapeHtml(k)+'</td><td class="num">'+fmt(map[k])+'</td></tr>'; }).join('');
+    if(withTotal) body += '<tr class="total-row"><td>Total</td><td class="num">'+fmt(keys.reduce(function(t,k){ return t+map[k]; },0))+'</td></tr>';
     return thead+'<tbody>'+body+'</tbody>';
   }
   /* Rincian Anak Kategori Pengeluaran (Jenis > anak) periode ini vs periode sebelumnya; hanya untuk jenis yang punya transaksi dengan anak kategori */
@@ -23090,6 +23104,19 @@ function exportLaporanPDF(){
       '</tbody></table></div>';
   })();
 
+  if(ringkas){
+    try{
+      var rm = {}, rt = 0;
+      DATA.pemasukan.forEach(function(x){ if(x.tanggal<start || x.tanggal>end) return; var k = sumberP(x); rm[k] = (rm[k]||0) + (x.jumlah||0); rt += (x.jumlah||0); });
+      var rk = Object.keys(rm).sort(function(a,b){ return rm[b]-rm[a]; });
+      if(rk.length){
+        html += '<div class="pr-section"><h2><span class="n">03</span>Pemasukan per Sumber</h2><table><thead><tr><th>Sumber</th><th class="num">Jumlah</th></tr></thead><tbody>'+
+          rk.slice(0,8).map(function(k){ return '<tr><td>'+escapeHtml(k)+'</td><td class="num">'+fmt(rm[k])+'</td></tr>'; }).join('')+
+          (rk.length>8 ? '<tr><td style="color:#999;">+ '+(rk.length-8)+' sumber lainnya</td><td class="num">'+fmt(rk.slice(8).reduce(function(t,k){ return t+rm[k]; },0))+'</td></tr>' : '')+
+          '<tr class="total-row"><td>Total Pemasukan</td><td class="num">'+fmt(rt)+'</td></tr></tbody></table></div>';
+      }
+    }catch(eRk){ console.error('Pemasukan ringkas PDF gagal', eRk); }
+  }
   var skipFromP = html.length;
   var tdyAsOf = todayISO();
   var asofTag = '<span class="pr-asof">Posisi per '+fmtTglIndo(tdyAsOf)+'</span>';
@@ -23233,7 +23260,8 @@ function exportLaporanPDF(){
   html += '<div class="grid2col">'+
     '<div class="pr-section"><h2><span class="n">06</span>Pemasukan per Sumber</h2>'+
       printCatChart(msPemasukan, 'Total pemasukan')+
-      '<table>'+rowsFor(DATA.pemasukan,sumberP,'Sumber')+'</table>'+pendapatanAkunHtml(start, end)+dvPasifHtml(start, end)+'</div>'+
+      '<table>'+rowsFor(DATA.pemasukan,sumberP,'Sumber',true)+'</table>'+pendapatanAkunHtml(start, end)+dvPasifHtml(start, end)+
+      '<div class="pr-zero">Total ini sama dengan Total Pemasukan di ringkasan. Pencairan investasi (pokok modal) dihitung sebagai pemindahan modal, bukan pemasukan; hanya keuntungannya (sumber Keuntungan Investasi) yang masuk.</div></div>'+
     '<div class="pr-section"><h2><span class="n">07</span>Pengeluaran per Jenis</h2>'+
       printCatChart(msPengeluaran, 'Total pengeluaran')+
       '<table>'+rowsFor(pengeluaranPerJenis(),akunJenisKey,'Jenis')+'</table>'+anakKatPdfHtml()+
@@ -23282,6 +23310,7 @@ function exportLaporanPDF(){
     '<table><thead><tr><th>Aktivitas</th><th class="num">Jumlah</th></tr></thead><tbody>'+
     '<tr><td>Total Pembelian</td><td class="num neg-p">'+fmt(totalInvBeli)+'</td></tr>'+
     '<tr><td>Total Penjualan</td><td class="num pos-p">'+fmt(totalInvJual)+'</td></tr>'+
+    (function(){ var ur = 0; (DATA.invjual||[]).forEach(function(x){ if(x.tanggal>=start && x.tanggal<=end) ur += invUntungRugi(x); }); return (DATA.invjual||[]).some(function(x){ return x.tanggal>=start && x.tanggal<=end; }) ? '<tr><td>Keuntungan (kerugian) terealisasi dari penjualan</td><td class="num '+(ur>0?'pos-p':(ur<0?'neg-p':''))+'">'+(ur>0?'+':(ur<0?'\u2212':''))+fmt(Math.abs(ur))+'</td></tr>' : ''; })()+
     (function(){ try{ var ipT = ipoTertahanTotal(); return (ipT>0 && end>=todayISO()) ? '<tr><td>IPO menunggu penjatahan (dana tertahan, belum tercatat sebagai pembelian)</td><td class="num">'+fmt(ipT)+'</td></tr>' : ''; }catch(eIr){ return ''; } })()+
     '</tbody></table></div>';
 
@@ -31348,7 +31377,10 @@ function dcInsight(){
   var thisM = bebanOperasional(firstDayStr(y, m), todayISO());
   var lastSame = bebanOperasional(firstDayStr(prevY, prevM), prevY+'-'+String(prevM).padStart(2,'0')+'-'+String(dSama).padStart(2,'0'));
   var avg = dHari>0 ? thisM/dHari : 0, pct = null;
-  if(lastSame>0){ var diff = thisM-lastSame; pct = Math.round(Math.abs(diff)/lastSame*100); if(pct<1) pct = 0; else if(diff<0) pct = -pct; }
+  /* samakan syarat dengan renderInsight() versi HP: jangan hitung persentase kalau data bulan lalu masih sedikit */
+  var lastFull = bebanOperasional(firstDayStr(prevY, prevM), lastDayStr(prevY, prevM));
+  var cv = insightCoverage(prevY, prevM, dSama);
+  if(lastSame>0 && lastFull>0 && cv.hariCatat>=5 && cv.cakupan>=0.8){ var diff = thisM-lastSame; pct = Math.round(Math.abs(diff)/lastSame*100); if(pct<1) pct = 0; else if(diff<0) pct = -pct; }
   var DN = isEN() ? ['Su','Mo','Tu','We','Th','Fr','Sa'] : ['Mg','Sn','Sl','Rb','Km','Jm','Sb'], week = [], wmax = 1;
   for(var k=6; k>=0; k--){
     var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate()-k);
@@ -31695,13 +31727,25 @@ function kartuKandidat(){
 }
 function kartuDesainDefault(acc){ return kartuImgOf(acc) ? 'resmi' : 'merek'; }
 function kartuBuka(editAcc){
-  var k = editAcc ? kartuOf(editAcc) : null;
-  KT_ST = k ? { acc:k.acc, desain:k.desain||kartuDesainDefault(k.acc), last4:k.last4||'', edit:true, img:k.img||'' } : { acc:'', desain:'', last4:'', edit:false, img:'' };
-  var ov = document.getElementById('kt-ov');
-  if(!ov){ ov = document.createElement('div'); ov.id = 'kt-ov'; ov.className = 'kt-ov'; ov.addEventListener('click', function(e){ if(e.target===ov) kartuTutup(); }); document.body.appendChild(ov); }
-  ov.classList.add('show'); kartuRender();
+  try{
+    var k = (typeof editAcc==='string' && editAcc) ? kartuOf(editAcc) : null;
+    KT_ST = k ? { acc:k.acc, desain:k.desain||kartuDesainDefault(k.acc), last4:k.last4||'', edit:true, img:k.img||'' } : { acc:'', desain:'', last4:'', edit:false, img:'' };
+    var ov = document.getElementById('kt-ov');
+    if(!ov){
+      ov = document.createElement('div'); ov.id = 'kt-ov'; ov.className = 'kt-ov';
+      /* tap yang sama yang membuka lembar ini bisa "menembus" ke latar dan langsung menutupnya: abaikan klik latar tepat setelah dibuka */
+      ov.addEventListener('click', function(e){ if(e.target===ov && Date.now()-(ov._t||0)>600) kartuTutup(); });
+      document.body.appendChild(ov);
+    }
+    ov._t = Date.now();
+    ov.style.display = 'flex';
+    ov.classList.add('show'); kartuRender();
+  }catch(err){
+    console.error(err);
+    try{ toast('Tambah Kartu gagal dibuka: '+(err && err.message ? err.message : err)); }catch(e2){}
+  }
 }
-function kartuTutup(){ var ov = document.getElementById('kt-ov'); if(ov) ov.classList.remove('show'); }
+function kartuTutup(){ var ov = document.getElementById('kt-ov'); if(ov){ ov.classList.remove('show'); ov.style.display = ''; } }
 function kartuPilihAcc(a){ KT_ST.acc = a; KT_ST.desain = a ? kartuDesainDefault(a) : ''; kartuRender(); }
 function kartuPilihDesain(d){ KT_ST.desain = d; kartuRender(); }
 function kartuRender(){
