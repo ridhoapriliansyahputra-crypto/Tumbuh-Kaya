@@ -2009,7 +2009,10 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
       <div class="balance-panel">
         <div class="balance-line" style="display:flex; align-items:center; justify-content:space-between;">
           <span class="eyebrow">Total Saldo (Rekening + Cash)</span>
-          <span id="btn-toggle-saldo" style="cursor:pointer; width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.18); display:flex; align-items:center; justify-content:center; flex-shrink:0;"></span>
+          <span style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <span id="btn-toggle-rincian" role="button" tabindex="0" title="Tampilkan / sembunyikan rincian saldo" aria-label="Tampilkan atau sembunyikan rincian saldo" style="cursor:pointer; width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.18); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg id="ic-toggle-rincian" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .2s;"><polyline points="6 15 12 9 18 15"/></svg></span>
+            <span id="btn-toggle-saldo" style="cursor:pointer; width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.18); display:flex; align-items:center; justify-content:center; flex-shrink:0;"></span>
+          </span>
         </div>
         <div class="balance-num mono" id="db-total">Rp0</div>
         <div class="mono" id="db-tersedia-line" style="font-size:12px; opacity:.85; margin-top:-2px; margin-bottom:2px; display:none;"></div>
@@ -3912,7 +3915,7 @@ html[data-layout="desktop"] #view-keluar #pg-split-rows .split-row > .split-sub-
         <div class="field"><label>Kode/Nama Produk</label><input type="text" id="rc-kode" maxlength="60" placeholder="cth: Bibit Pasar Uang, Emas Antam"></div>
       </div>
       <div class="field"><label id="rc-metode-label">Rekening/Metode</label><select id="rc-metode"></select></div>
-      <div class="hint" id="rc-sip-hint" style="display:none;">SIP hanya dipotong dari <b>Freshmoney</b> rekening investasi/sekuritas. Kalau Freshmoney Rp0, kurang dari nominal SIP, atau sedang tertahan untuk IPO, pemotongan otomatis pada tanggal itu <b>digagalkan</b> (tidak dicatat) dan kamu diberi tahu.</div>
+      <div class="hint" id="rc-sip-hint" style="display:none;">SIP dipotong dari <b>saldo bebas (Freshmoney)</b> rekening yang dipilih, bisa rekening apa saja. Kalau saldo bebasnya Rp0, kurang dari nominal SIP, atau sedang tertahan untuk IPO, pemotongan otomatis pada tanggal itu <b>digagalkan</b> (tidak dicatat) dan kamu diberi tahu.</div>
       <div class="field"><label>Jumlah (Rp)</label><input type="text" class="money-input" id="rc-jumlah" placeholder="0" inputmode="numeric"></div>
       <div class="field"><label>Mulai Tanggal (jatuh tempo pertama)</label><input type="date" id="rc-tanggal-mulai"></div>
       <div class="field"><label>Ulangi Tiap</label><div style="display:flex; gap:10px;"><input type="number" id="rc-interval" min="1" value="1" inputmode="numeric" style="flex:1; min-width:0;"><select id="rc-satuan" style="flex:1.4; min-width:0;"><option value="hari">Hari</option><option value="minggu">Minggu</option><option value="bulan" selected>Bulan</option><option value="tahun">Tahun</option></select></div></div>
@@ -4914,6 +4917,8 @@ function platformInvestasiList(){
   var dariKategori = Object.keys(ACCOUNT_CATEGORY).filter(function(a){ return ACCOUNT_CATEGORY[a]==='investasi'; });
   var hasil = dariKategori.slice();
   HYBRID_TABUNGAN_INVESTASI.forEach(function(a){ if(hasil.indexOf(a)===-1) hasil.push(a); });
+  /* Semua rekening lain yang masih aktif (bank, e-wallet, dll) juga boleh dipilih sebagai platform, ditaruh setelah rekening investasi */
+  try{ accountsAktif().forEach(function(a){ if(hasil.indexOf(a)===-1) hasil.push(a); }); }catch(e){}
   hasil.push('Lainnya');
   return hasil;
 }
@@ -6389,7 +6394,8 @@ var CLOUD_SAFE = false;
    localStorage tetap dipakai sebagai cache cepat (tema harus terpasang sebelum halaman tampil), tapi tiap perubahan
    juga disalin ke DATA.prefs (Firestore). Saat login di perangkat lain, nilai dari server dipasang ke perangkat itu.
    Kunci PIN & biometrik sengaja TIDAK disinkron: terikat ke perangkat. */
-var TK_PREF_KEYS = ['tk-theme-pref','tk_layout_mode','tk-lang','tk-saldo-hidden','tk-acc-open'];
+/* tk_layout_mode (mode HP/desktop) sengaja TIDAK disinkron: tiap perangkat mengingat pilihannya sendiri. */
+var TK_PREF_KEYS = ['tk-theme-pref','tk-lang','tk-saldo-hidden','tk-acc-open'];
 var _tkPrefBypass = false;
 (function(){
   try{
@@ -12442,10 +12448,25 @@ function ksTagihanTelat(t){
 /* Saldo rekening yang minus (overdraft / dana keluar melebihi saldo) = kewajiban yang harus ditutup, jadi dihitung sebagai hutang */
 function ksSaldoMinus(){
   var s = 0;
-  ACCOUNTS.forEach(function(a){ var v = saldoAkun(a); if(v < -0.5) s += Math.abs(v); });
+  ACCOUNTS.forEach(function(a){ if(rekHidden(a)) return; var v = saldoAkun(a); if(v < -0.5) s += Math.abs(v); });
   return s;
 }
 /* Total saldo hanya dari rekening yang positif: minus sudah dihitung sebagai hutang, jangan dikurangkan lagi dari aset */
+/* Posisi portofolio (sisa modal pokok) per tanggal, dipisah: Investasi vs Simpanan terkunci (Koperasi, Taspen).
+   Aturan "masih dimiliki" sama dengan kartu Portofolio (sisa modal > 0.5). Dipakai Laporan PDF, skor kesehatan, dan prompt Analisis AI. */
+var SIMPANAN_TERKUNCI = {'Simpanan Koperasi':1, 'Taspen':1};
+function posisiPortofolioAt(upToDate){
+  var lim = upToDate || null, map = {};
+  function g(x){ var k=[x.instrumen||'-', x.platform||'-', (x.kode||'').trim()||'(tanpa kode)'].join('|');
+    return map[k] || (map[k] = {ins:x.instrumen||'-', platform:x.platform||'', kode:(x.kode||'').trim()||'(tanpa kode)', sisa:0}); }
+  (DATA.invbeli||[]).forEach(function(x){ if(lim && x.tanggal>lim) return; g(x).sisa += x.jumlah||0; });
+  (DATA.invjual||[]).forEach(function(x){ if(lim && x.tanggal>lim) return; g(x).sisa -= (x.modal!==undefined && x.modal!==null && x.modal!=='') ? x.modal : (x.jumlah||0); });
+  var inv = [], simp = [], tInv = 0, tSimp = 0;
+  Object.keys(map).forEach(function(k){ var r = map[k]; if(r.sisa<=0.5) return;
+    if(SIMPANAN_TERKUNCI[r.ins]){ simp.push(r); tSimp += r.sisa; } else { inv.push(r); tInv += r.sisa; } });
+  return {inv:inv, simp:simp, totalInv:tInv, totalSimp:tSimp};
+}
+function ksSimpananTerkunci(){ try{ return posisiPortofolioAt(null).totalSimp; }catch(e){ return 0; } }
 function ksSaldoPositif(){
   var s = 0;
   ACCOUNTS.forEach(function(a){ var v = saldoAkun(a); if(v > 0) s += v; });
@@ -12757,6 +12778,10 @@ function renderKesehatan(){
           (p.target ? '<div class="ks-note">'+escapeHtml(p.target)+'</div>' : '')+
         '</div>';
       });
+      /* Simpanan terkunci (Koperasi/Taspen): info saja, tidak mengubah rumus skor */
+      try{ var simpK = ksSimpananTerkunci();
+        if(simpK>0) html += '<div class="ks-note" style="margin-top:10px;"><b>Simpanan terkunci '+escapeHtml(maskOrFmt(simpK))+'</b> (Simpanan Koperasi dan Taspen) tidak dihitung sebagai dana darurat karena tidak bisa dicairkan kapan saja. Nilainya tetap ikut sebagai aset lewat saldo rekeningnya di rasio hutang dan Kekayaan Bersih.</div>';
+      }catch(eSk){}
       bd.innerHTML = html;
     }
   }
@@ -13611,6 +13636,8 @@ function buildAiPrompt(){
     if(!held.length){ L.push(Q('- Tidak ada investasi yang masih dimiliki','- No investments currently held')); }
     else {
       L.push(aiMetode('portofolioPokok')+fmt(heldTot));
+      try{ var simpAi = held.filter(function(h){ return SIMPANAN_TERKUNCI[h.ins]; }).reduce(function(t,h){ return t+h.tot; },0);
+        if(simpAi>0.01) L.push(Q('- Di dalam total itu ada simpanan terkunci (Simpanan Koperasi dan Taspen) '+fmt(simpAi)+'. Simpanan ini tidak bisa dicairkan kapan saja, jadi jangan dianggap dana likuid atau dana darurat. Investasi yang bisa dicairkan: '+fmt(heldTot-simpAi)+'.','- Included in that total is locked savings (Cooperative Savings and Taspen) '+fmt(simpAi)+'. These cannot be withdrawn at any time, so do not treat them as liquid funds or an emergency fund. Withdrawable investments: '+fmt(heldTot-simpAi)+'.')); }catch(eSm){}
       /* lokasi: pakai definisi yang sama dengan saldo rekening (nilaiInvestasiAkun), dikelompokkan menurut kategori rekening */
       var inInv = 0, inLain = 0;
       ACCOUNTS.forEach(function(a){ var nv = nilaiInvestasiAkun(a); if(nv>0.01){ if(ACCOUNT_CATEGORY[a]==='investasi') inInv += nv; else inLain += nv; } });
@@ -14292,6 +14319,7 @@ function renderRekonsiliasi(){
         '<div class="field" style="margin-bottom:10px;" id="rekon-ket-wrap"><label>Catatan koreksi (opsional)</label>'+
         '<input type="text" id="rekon-ket" maxlength="100" placeholder="cth: biaya admin belum dicatat"></div>'+
         '<div style="display:flex; gap:8px;"><button class="btn" id="rekon-btn-simpan" data-rekon-acc="'+escapeHtml(a)+'">Simpan</button></div>'+
+        rekonTutupInvHtml(a)+
       '</div>';
     }
     html += '</div>';
@@ -14366,6 +14394,39 @@ function rekonUpdateDiff(){
     btn.textContent = 'Sesuaikan saldo'; if(ketWrap) ketWrap.style.display = '';
   }
 }
+/* Rekening hybrid (Krom, Jago, dst): rekonsiliasi hanya mengoreksi total saldo, bukan Kantong Investasi.
+   Kalau deposito/instrumen sudah cair tapi belum dicatat jual, kantong investasi tetap menahan modalnya
+   dan Kantong Tabungan tampil minus. Tombol ini mencatat penjualan modal sisa ke rekening yang sama,
+   jadi total saldo tidak berubah. */
+function rekonSisaProduk(acc){
+  var m = {};
+  (DATA.invbeli||[]).forEach(function(b){ if(b.platform!==acc) return; var k=(b.instrumen||'')+'||'+(b.kode||''); if(!m[k]) m[k]={instrumen:b.instrumen||'',kode:b.kode||'',modal:0}; m[k].modal += b.jumlah||0; });
+  (DATA.invjual||[]).forEach(function(j){ if(j.platform!==acc) return; var k=(j.instrumen||'')+'||'+(j.kode||''); if(!m[k]) m[k]={instrumen:j.instrumen||'',kode:j.kode||'',modal:0}; m[k].modal -= (j.modal!==undefined&&j.modal!==null&&j.modal!=='')?j.modal:j.jumlah; });
+  return Object.keys(m).map(function(k){ return m[k]; }).filter(function(x){ return x.modal>0.01; });
+}
+function rekonTutupInvHtml(acc){
+  if(!isHybridTabunganInvestasi(acc)) return '';
+  var inv = nilaiInvestasiAkun(acc);
+  if(!(inv>0.01)) return '';
+  return '<div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--line); font-size:12.5px; color:var(--text-2);">'+
+    'Kantong Investasi masih <b class="mono" style="color:var(--text);">'+fmt(inv)+'</b>. Kantong Tabungan = saldo total dikurangi angka ini, jadi bisa tampil minus walau saldo total sudah cocok. Kalau deposito/instrumennya sudah cair atau ditarik, tutup di sini.'+
+    '<div style="margin-top:8px;"><button class="btn ghost" data-rekon-tutupinv="'+escapeHtml(acc)+'" style="width:100%;">Deposito sudah cair, tutup Kantong Investasi</button></div></div>';
+}
+function rekonTutupInv(acc){
+  var sisa = rekonSisaProduk(acc);
+  if(!sisa.length){ toast('Kantong Investasi sudah kosong'); return; }
+  var tot = 0; sisa.forEach(function(x){ tot += x.modal; });
+  showConfirm('Catat penjualan modal '+fmt(tot)+' di '+acc+'? Uangnya dicatat masuk ke '+acc+' sendiri, jadi saldo total tidak berubah dan tidak ada untung/rugi. Kantong Investasi jadi 0 dan Kantong Tabungan = saldo total.', function(){
+    sisa.forEach(function(x){
+      DATA.invjual.push({ id:genId('ij'), tanggal:todayISO(), instrumen:x.instrumen, platform:acc, kode:x.kode, metode:acc,
+        jumlah:x.modal, modal:x.modal, fee:0, untungRugi:0, ket:'Pencairan ditutup dari Rekonsiliasi Saldo' });
+    });
+    saveData();
+    toast('Kantong Investasi ditutup ('+fmt(tot)+')');
+    renderRekonsiliasi();
+    try{ renderDashboard(); }catch(e){}
+  });
+}
 function rekonSimpan(acc){
   var inp = document.getElementById('rekon-input');
   var asli = rekonParse(inp ? inp.value : '');
@@ -14403,6 +14464,8 @@ function hapusKoreksi(index){
     if(ct){ var ck2 = ct.getAttribute('data-rekon-cat'); REKON_CAT_OPEN[ck2] = !REKON_CAT_OPEN[ck2]; if(!REKON_CAT_OPEN[ck2] && REKON_OPEN) REKON_OPEN = null; renderRekonsiliasi(); return; }
     var tg = ev.target.closest('[data-rekon-toggle]');
     if(tg){ var a = tg.getAttribute('data-rekon-toggle'); REKON_OPEN = (REKON_OPEN===a) ? null : a; renderRekonsiliasi(); if(REKON_OPEN){ var i = document.getElementById('rekon-input'); if(i){ i.focus(); rekonUpdateDiff(); } } return; }
+    var ti = ev.target.closest('[data-rekon-tutupinv]');
+    if(ti){ rekonTutupInv(ti.getAttribute('data-rekon-tutupinv')); return; }
     var sv = ev.target.closest('#rekon-btn-simpan');
     if(sv){ rekonSimpan(sv.getAttribute('data-rekon-acc')); }
   });
@@ -15534,6 +15597,7 @@ function renderReminders(){
   var adaMinus = false;
   try{
     ACCOUNTS.forEach(function(acc){
+      if(rekHidden(acc)) return; /* rekening yang sudah ditutup/disembunyikan tidak perlu diingatkan */
       var sv = saldoAkun(acc);
       if(sv < -0.5){
         adaMinus = true;
@@ -17926,7 +17990,7 @@ function tambahRecurring(){
   var extra = {};
   if(tipe==='investasi'){
     var insV = document.getElementById('rc-instrumen').value, plV = document.getElementById('rc-platform').value;
-    if(!sipAkunValid(metode)){ toast('Sumber dana SIP harus rekening investasi/sekuritas (Freshmoney)'); return; }
+    if(!sipAkunValid(metode)){ toast('Pilih rekening sumber dana SIP dulu'); return; }
     var kodeV = invNormKode(document.getElementById('rc-kode').value, insV);
     if(!kodeV){ toast('Isi kode/nama produk dulu (cth: Bibit Pasar Uang)'); return; }
     extra = { instrumen:insV, platform:plV, kode:kodeV };
@@ -17992,7 +18056,7 @@ function editRecurring(id){
     var label = r.label, extra = {};
     if(isInv){
       var insV = q('#rce-instrumen').value, plV = q('#rce-platform').value;
-      if(!sipAkunValid(metode)){ toast('Sumber dana SIP harus rekening investasi/sekuritas (Freshmoney)'); return; }
+      if(!sipAkunValid(metode)){ toast('Pilih rekening sumber dana SIP dulu'); return; }
       var kodeV = invNormKode(q('#rce-kode').value, insV);
       if(!kodeV){ toast('Isi kode/nama produk dulu (cth: Bibit Pasar Uang)'); return; }
       extra = { instrumen:insV, platform:plV, kode:kodeV }; label = insV+' '+kodeV;
@@ -18071,7 +18135,8 @@ function renderRecurringList(){
    pemotongan otomatis DIGAGALKAN (tidak dicatat), jatuh tempo dilompati, dan alasannya disimpan + diberitahukan. */
 function sipAkunValid(acc){
   if(!acc) return false;
-  return ACCOUNT_CATEGORY[acc]==='investasi' || ACCOUNT_CATEGORY[rootOf(acc)]==='investasi' || isHybridTabunganInvestasi(acc);
+  /* Semua rekening boleh jadi sumber dana SIP (bank, e-wallet, investasi, dll). Pengecekan dana tersedia tetap lewat sipFreshTersedia. */
+  return ACCOUNTS.indexOf(acc)>-1;
 }
 function sipFreshTersedia(acc){
   var f = freshmoneyAkun(acc) - ipoTertahanAkun(acc) - saldoMengendapAkun(acc);
@@ -18079,7 +18144,7 @@ function sipFreshTersedia(acc){
 }
 /* Return null kalau boleh dipotong, atau teks alasan kalau harus digagalkan */
 function sipAlasanGagal(r){
-  if(!sipAkunValid(r.metode)) return 'sumber dana "'+(r.metode||'-')+'" bukan rekening investasi/sekuritas (SIP harus dipotong dari Freshmoney rekening investasi)';
+  if(!sipAkunValid(r.metode)) return 'sumber dana "'+(r.metode||'-')+'" bukan rekening yang valid untuk SIP';
   var fresh = sipFreshTersedia(r.metode), ipoT = ipoTertahanAkun(r.metode);
   if(fresh<=0) return 'Freshmoney di '+r.metode+' Rp0'+(ipoT>0 ? ' (dana IPO tertahan '+fmt(ipoT)+')' : '');
   if(fresh < r.jumlah) return 'Freshmoney tersedia di '+r.metode+' '+fmt(fresh)+' kurang dari nominal SIP '+fmt(r.jumlah)+(ipoT>0 ? ' (dana IPO tertahan '+fmt(ipoT)+')' : '');
@@ -22207,7 +22272,7 @@ function generateInsights(year){
 
   /* --- 10. Saldo rekening minus --- */
   var minAcc=null, minVal=Infinity;
-  ACCOUNTS.forEach(function(a){ var v=saldoAkun(a); if(v<minVal){ minVal=v; minAcc=a; } });
+  ACCOUNTS.forEach(function(a){ if(rekHidden(a)) return; var v=saldoAkun(a); if(v<minVal){ minVal=v; minAcc=a; } });
   if(minVal<0){ insightPush(items, 'danger', '🔴', L('Saldo "'+minAcc+'" minus (<b>'+fmt(minVal)+'</b>) — perlu segera dicek/ditambah.', 'Balance "'+minAcc+'" is negative (<b>'+fmt(minVal)+'</b>) — check or top it up soon.')); }
 
   return items;
@@ -23453,6 +23518,33 @@ function exportLaporanPDF(){
     (function(){ var ur = 0; (DATA.invjual||[]).forEach(function(x){ if(x.tanggal>=start && x.tanggal<=end) ur += invUntungRugi(x); }); return (DATA.invjual||[]).some(function(x){ return x.tanggal>=start && x.tanggal<=end; }) ? '<tr><td>Keuntungan (kerugian) terealisasi dari penjualan</td><td class="num '+(ur>0?'pos-p':(ur<0?'neg-p':''))+'">'+(ur>0?'+':(ur<0?'\u2212':''))+fmt(Math.abs(ur))+'</td></tr>' : ''; })()+
     (function(){ try{ var ipT = ipoTertahanTotal(); return (ipT>0 && end>=todayISO()) ? '<tr><td>IPO menunggu penjatahan (dana tertahan, belum tercatat sebagai pembelian)</td><td class="num">'+fmt(ipT)+'</td></tr>' : ''; }catch(eIr){ return ''; } })()+
     '</tbody></table></div>';
+
+  /* Posisi portofolio per akhir periode: Investasi vs Simpanan terkunci (sumber sama dengan kartu Portofolio Saat Ini) */
+  try{
+    var ppos = posisiPortofolioAt(end);
+    if(ppos.inv.length || ppos.simp.length){
+      var ppH = '<div class="pr-section"><h2><span class="n">10</span>Posisi Portofolio per '+fmtTglIndo(end)+'</h2>';
+      var ppBlock = function(judul, list, total){
+        if(!list.length) return '';
+        var gr = {}, ord = [];
+        list.forEach(function(r){ if(!gr[r.ins]){ gr[r.ins]=[]; ord.push(r.ins); } gr[r.ins].push(r); });
+        var sm = function(a){ return a.reduce(function(t,r){ return t+r.sisa; },0); };
+        ord.sort(function(a,b){ return sm(gr[b])-sm(gr[a]); });
+        var b = '<table><thead><tr><th>'+judul+'</th><th class="num">Modal tertanam</th><th class="num">%</th></tr></thead><tbody>';
+        ord.forEach(function(ins){
+          var sub = sm(gr[ins]);
+          b += '<tr><td><b>'+escapeHtml(ins)+'</b></td><td class="num"><b>'+fmt(sub)+'</b></td><td class="num">'+(total>0?Math.round(sub/total*100):0)+'%</td></tr>';
+          if(!anonP) gr[ins].sort(function(a,c){ return c.sisa-a.sisa; }).slice(0,8).forEach(function(r){
+            b += '<tr><td style="padding-left:18px;">'+escapeHtml(r.kode)+(r.platform?' @ '+escapeHtml(r.platform):'')+'</td><td class="num">'+fmt(r.sisa)+'</td><td class="num"></td></tr>';
+          });
+        });
+        return b+'<tr class="pr-sub"><td>Total</td><td class="num">'+fmt(total)+'</td><td class="num"></td></tr></tbody></table>';
+      };
+      ppH += ppBlock('Portofolio Investasi', ppos.inv, ppos.totalInv) + (ppos.inv.length && ppos.simp.length ? '<div style="height:8px;"></div>' : '') + ppBlock('Portofolio Simpanan (terkunci)', ppos.simp, ppos.totalSimp);
+      ppH += '<div class="pr-zero">Angka = modal pokok yang masih tertanam, bukan nilai pasar. Simpanan terkunci (Simpanan Koperasi, Taspen) tidak bisa dicairkan kapan saja, jadi tidak dihitung sebagai dana darurat di skor kesehatan keuangan, tapi tetap masuk aset di Kekayaan Bersih lewat saldo rekeningnya.</div></div>';
+      html += ppH;
+    }
+  }catch(ePp){ console.error('Seksi posisi portofolio PDF gagal', ePp); }
 
   (function(){
     var CATS = [
@@ -29798,10 +29890,31 @@ html[data-layout="desktop"] .pf-done[open] > :not(summary){max-width:640px;}
       '<div class="pf-v mono">'+(isSold?'Habis':maskOrFmt(r.sisa))+((!isSold && pct!=null && !saldoHidden)?'<small>'+pct+'%</small>':'')+'</div></summary><div class="pf-body"></div></details>';
   }
   window.tkPortfolio = build;
+  /* Simpanan terkunci (tidak bisa dicairkan kapan saja): dipisah dari Portofolio Saat Ini ke kartu "Portofolio Simpanan" */
+  var SIMPANAN = {'Simpanan Koperasi':1, 'Taspen':1};
+  var pfMode = {};
   function render(kind){
     var box = el('pf-list-'+kind); if(!box) return;
-    var d = build();
-    if(!d.held.length && !d.sold.length){ box.innerHTML = '<div class="empty">Belum ada produk investasi dicatat.</div>'; return; }
+    var all = build();
+    var dm = {held:all.held.filter(function(r){ return !SIMPANAN[r.instrumen]; }), sold:all.sold.filter(function(r){ return !SIMPANAN[r.instrumen]; })};
+    var ds = {held:all.held.filter(function(r){ return SIMPANAN[r.instrumen]; }), sold:all.sold.filter(function(r){ return SIMPANAN[r.instrumen]; })};
+    var host = el('pf-card-'+kind), sel = el('pf-mode-'+kind);
+    if(host && !sel){
+      sel = document.createElement('select'); sel.id = 'pf-mode-'+kind; sel.style.cssText = 'width:100%; margin:4px 0 10px;';
+      sel.addEventListener('change', function(){ pfMode[kind] = sel.value; try{ render(kind); }catch(e){} });
+      var h3 = host.querySelector('h3'); if(h3) h3.parentNode.insertBefore(sel, h3.nextSibling);
+    }
+    var mode = pfMode[kind] || 'invest';
+    if(sel){
+      sel.innerHTML = '<option value="invest">Portofolio Investasi ('+(dm.held.length)+')</option><option value="simpan">Portofolio Simpanan ('+(ds.held.length)+')</option>';
+      sel.value = mode;
+    }
+    var h3b = host && host.querySelector('h3'); if(h3b) h3b.style.display = 'none';
+    if(mode==='simpan') paintList(box, ds, 'Belum ada simpanan koperasi atau Taspen dicatat. Simpanan ini terkunci, jadi tidak dihitung dalam Modal tertanam portofolio investasi.', 'Total simpanan');
+    else paintList(box, dm, 'Belum ada produk investasi dicatat.', 'Modal tertanam');
+  }
+  function paintList(box, d, emptyMsg, heroLabel){
+    if(!d.held.length && !d.sold.length){ box.innerHTML = emptyMsg ? '<div class="empty">'+emptyMsg+'</div>' : ''; return; }
     var tot = 0; d.held.forEach(function(r){ tot += r.sisa; });
     var groups = {}, order = [];
     d.held.forEach(function(r){ if(!groups[r.instrumen]){ groups[r.instrumen] = []; order.push(r.instrumen); } groups[r.instrumen].push(r); });
@@ -29811,7 +29924,7 @@ html[data-layout="desktop"] .pf-done[open] > :not(summary){max-width:640px;}
     function pc(v){ return tot>0 ? Math.round(v/tot*100) : 0; }
     var h = '';
     if(d.held.length){
-      h += '<div class="pf-hero"><div class="pf-h1"><span class="pf-hl">Modal tertanam</span><b class="mono pf-big">'+maskOrFmt(tot)+'</b><span class="pf-hs">'+d.held.length+' produk &bull; '+order.length+' jenis</span></div>'+
+      h += '<div class="pf-hero"><div class="pf-h1"><span class="pf-hl">'+escapeHtml(heroLabel)+'</span><b class="mono pf-big">'+maskOrFmt(tot)+'</b><span class="pf-hs">'+d.held.length+' produk &bull; '+order.length+' jenis</span></div>'+
         '<div class="pf-alloc"><div class="pf-bar">'+order.map(function(k){ return '<i style="flex:'+Math.max(gsum[k],1)+'; background:'+colorOf[k]+';"></i>'; }).join('')+'</div>'+
         '<div class="pf-leg">'+order.map(function(k){ return '<span><i style="background:'+colorOf[k]+';"></i>'+escapeHtml(k)+(saldoHidden?'':' <b>'+pc(gsum[k])+'%</b>')+'</span>'; }).join('')+'</div></div></div>';
     }
@@ -31298,6 +31411,7 @@ html[data-layout="desktop"] #view-dashboard .topbar-greet-row .app-badge{grid-co
 html[data-layout="desktop"] .lf-x{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 12px; align-items:end;}
 html[data-layout="desktop"] .lf-x .lf-chips{grid-column:1 / -1;}
 html[data-layout="desktop"] .lf-x .lf-range{grid-column:1 / -1;}
+.balance-panel.rincian-off #db-tersedia-line{display:none !important;}
 #db-tersedia-line .tsd-m{display:block; margin-top:1px;}
 html[data-layout="desktop"] #db-tersedia-line .tsd-m{display:none;}
 #view-dashboard .topbar > .tk-motif{position:absolute !important; inset:0; z-index:1 !important; pointer-events:none; overflow:hidden; border-radius:inherit;
@@ -35861,6 +35975,29 @@ html #set-accounts .rek-block[style*="margin-left"] > div:first-child{border-bot
     }
     toast(L('Item "'+nama+'" ditambahkan','Item "'+nama+'" added'));
   }
+})();
+</script>
+<script>
+/* Tombol sembunyikan/tampilkan rincian di bawah Total Saldo (Kas & dompet, Investasi, Bisa diambil).
+   Pilihan disimpan per perangkat (localStorage), tidak ikut disinkronkan ke server. */
+(function(){
+  var KEY = 'tk-rincian-saldo-hidden';
+  function isOff(){ try{ return localStorage.getItem(KEY)==='1'; }catch(e){ return false; } }
+  function apply(){
+    var off = isOff();
+    var panel = document.querySelector('#view-dashboard .balance-panel');
+    if(panel) panel.classList.toggle('rincian-off', off);
+    var ic = document.getElementById('ic-toggle-rincian');
+    if(ic) ic.style.transform = off ? 'rotate(180deg)' : 'none';
+    var b = document.getElementById('btn-toggle-rincian');
+    if(b){ b.setAttribute('aria-pressed', off ? 'true' : 'false'); b.title = off ? 'Tampilkan rincian saldo' : 'Sembunyikan rincian saldo'; }
+  }
+  function toggle(){ try{ localStorage.setItem(KEY, isOff() ? '0' : '1'); }catch(e){} apply(); }
+  document.addEventListener('click', function(ev){ if(ev.target.closest && ev.target.closest('#btn-toggle-rincian')){ ev.stopPropagation(); toggle(); } });
+  document.addEventListener('keydown', function(ev){ if((ev.key==='Enter'||ev.key===' ') && ev.target && ev.target.id==='btn-toggle-rincian'){ ev.preventDefault(); toggle(); } });
+  apply();
+  document.addEventListener('DOMContentLoaded', apply);
+  window.addEventListener('load', apply);
 })();
 </script>
 </body>
